@@ -1,0 +1,38 @@
+[workspace]
+resolver = "2"
+members = [
+    "packages/shared-types",
+    "plugins/linux-fs-fallback",
+    "plugins/win32-shell-bridge",
+    "apps/winfinder-core/src-tauri",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+authors = ["Fintech Point Software Solutions"]
+repository = "https://github.com/fintechpoint/winfinder"
+
+[workspace.dependencies]
+async-trait = "0.1"
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+tokio-util = "0.7"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+walkdir = "2"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+notify = "=8.0.0"
+lru = "0.13"
+tempfile = "3"
+dirs = "6"
+percent-encoding = "2"
+tauri = { version = "=2.5.1", features = ["protocol-asset"] }
+tauri-build = { version = "=2.2.0", features = [] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp"] }
+winfinder-shared-types = { path = "packages/shared-types" }
+linux-fs-fallback = { path = "plugins/linux-fs-fallback" }

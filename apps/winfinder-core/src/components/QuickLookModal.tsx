@@ -1,0 +1,214 @@
+import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ExternalLink, X } from 'lucide-react';
+import type { QuickLookPreviewDescriptor } from '@winfinder/plugin-sdk';
+import { useAppStore } from '../stores/useAppStore';
+import { wfClient } from '../ipc/client';
+import { resolvePluginQuickLook } from '../plugins/pluginHost';
+import { PluginErrorBoundary } from './PluginErrorBoundary';
+import { FileIcon } from './FileIcon';
+import { formatBytes, formatDate, isFolderKind } from '../utils/format';
+
+const TEXT_EXTS = new Set([
+  'txt', 'md', 'markdown', 'json', 'ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs',
+  'rs', 'py', 'toml', 'yaml', 'yml', 'css', 'html', 'xml', 'csv', 'ini', 'log', 'cfg',
+]);
+
+function BrokenPluginRenderDemo(): React.ReactElement {
+  throw new Error('Simulated unhandled render exception in third-party plugin');
+}
+
+export const QuickLookModal: React.FC = () => {
+  const entry = useAppStore((s) => s.quickLookEntry);
+  const plugins = useAppStore((s) => s.plugins);
+  const activeTheme = useAppStore((s) => s.activeTheme);
+  const brokenDemo = useAppStore((s) => s.brokenPluginDemoActive);
+  const setQuickLookEntry = useAppStore((s) => s.setQuickLookEntry);
+  const setBrokenPluginDemo = useAppStore((s) => s.setBrokenPluginDemo);
+
+  const [textContent, setTextContent] = useState<string | null>(null);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [pluginPreview, setPluginPreview] = useState<{
+    pluginId: string;
+    pluginName: string;
+    descriptor: QuickLookPreviewDescriptor;
+  } | null>(null);
+
+  useEffect(() => {
+    setTextContent(null);
+    setImageUrl(null);
+    setPluginPreview(null);
+    if (!entry) return;
+
+    let cancelled = false;
+    void (async () => {
+      const fromPlugin = await resolvePluginQuickLook(plugins, entry);
+      if (cancelled) return;
+      if (fromPlugin) {
+        setPluginPreview(fromPlugin);
+        return;
+      }
+      if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp'].includes(entry.extension)) {
+        const thumb = await wfClient.getThumbnail(entry.path, 512).catch(() => null);
+        if (!cancelled && thumb) {
+          setImageUrl(`data:${thumb.mimeType};base64,${thumb.dataBase64}`);
+        }
+      } else if (TEXT_EXTS.has(entry.extension)) {
+        const txt = await wfClient.readTextPreview(entry.path, 256 * 1024).catch(() => null);
+        if (!cancelled && txt !== null) setTextContent(txt);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [entry, plugins]);
+
+  return (
+    <AnimatePresence>
+      {entry && (
+        <motion.div
+          key="ql-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: activeTheme.animations.durationFastMs / 1000 }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-8"
+          style={{ background: 'rgba(0, 0, 0, 0.28)' }}
+          onClick={() => setQuickLookEntry(null)}
+        >
+          <motion.div
+            role="dialog"
+            aria-label={`Quick Look: ${entry.name}`}
+            data-testid="quicklook-modal"
+            initial={{ opacity: 0, scale: 0.94, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={{
+              type: 'spring',
+              stiffness: activeTheme.animations.springStiffness ?? 420,
+              damping: activeTheme.animations.springDamping ?? 34,
+              mass: activeTheme.animations.springMass ?? 0.9,
+            }}
+            onClick={(e) => e.stopPropagation()}
+            className="wf-glass-panel w-full max-w-3xl max-h-[82vh] flex flex-col overflow-hidden"
+            style={{ boxShadow: 'var(--wf-shadow-modal)' }}
+          >
+            {/* Header */}
+            <div
+              className="flex items-center justify-between px-4 py-2.5 shrink-0"
+              style={{ borderBottom: '1px solid var(--wf-border-subtle)' }}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <FileIcon entry={entry} size={18} />
+                <span className="text-sm font-semibold truncate">{entry.name}</span>
+                {pluginPreview && (
+                  <span
+                    className="text-[10px] px-1.5 py-0.5 font-medium"
+                    style={{
+                      background: 'var(--wf-accent-soft)',
+                      color: 'var(--wf-accent)',
+                      borderRadius: 'var(--wf-radius-pill)',
+                    }}
+                  >
+                    {pluginPreview.descriptor.badge ?? pluginPreview.pluginName}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => void wfClient.openDefault(entry.path)}
+                  className="flex items-center gap-1 px-2.5 py-1 text-xs border-none cursor-pointer"
+                  style={{
+                    background: 'var(--wf-bg-hover)',
+                    color: 'var(--wf-text-primary)',
+                    borderRadius: 'var(--wf-radius-control)',
+                  }}
+                >
+                  <ExternalLink size={12} />
+                  Open
+                </button>
+                <button
+                  type="button"
+                  aria-label="Close Quick Look"
+                  onClick={() => setQuickLookEntry(null)}
+                  className="p-1 border-none bg-transparent cursor-pointer"
+                  style={{ color: 'var(--wf-icon-secondary)' }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+
+            {/* Body */}
+            <div className="flex-1 overflow-auto p-5 min-h-[260px]">
+              {brokenDemo ? (
+                <PluginErrorBoundary
+                  pluginId="broken-demo-plugin"
+                  onDisable={() => setBrokenPluginDemo(false)}
+                >
+                  <BrokenPluginRenderDemo />
+                </PluginErrorBoundary>
+              ) : pluginPreview ? (
+                <PluginErrorBoundary pluginId={pluginPreview.pluginId}>
+                  {pluginPreview.descriptor.kind === 'kv' ? (
+                    <div className="flex flex-col gap-3 text-xs">
+                      {pluginPreview.descriptor.subtitle && (
+                        <div style={{ color: 'var(--wf-text-secondary)' }}>
+                          {pluginPreview.descriptor.subtitle}
+                        </div>
+                      )}
+                      {pluginPreview.descriptor.rows.map((r) => (
+                        <div
+                          key={r.key}
+                          className="p-2.5 flex flex-col gap-1"
+                          style={{
+                            background: 'var(--wf-bg-surface)',
+                            borderRadius: 'var(--wf-radius-control)',
+                            border: '1px solid var(--wf-border-subtle)',
+                          }}
+                        >
+                          <div className="text-[10px] uppercase font-semibold" style={{ color: 'var(--wf-text-muted)' }}>
+                            {r.key}
+                          </div>
+                          <div className="whitespace-pre-wrap break-all">{r.value}</div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <pre className="text-xs whitespace-pre-wrap m-0" style={{ fontFamily: 'var(--wf-font-mono)' }}>
+                      {pluginPreview.descriptor.body}
+                    </pre>
+                  )}
+                </PluginErrorBoundary>
+              ) : imageUrl ? (
+                <div className="flex items-center justify-center h-full">
+                  <img src={imageUrl} alt={entry.name} className="max-h-[60vh] max-w-full rounded object-contain" />
+                </div>
+              ) : textContent !== null ? (
+                <pre
+                  className="text-xs whitespace-pre-wrap m-0 leading-relaxed"
+                  style={{ fontFamily: 'var(--wf-font-mono)', color: 'var(--wf-text-primary)' }}
+                >
+                  {textContent}
+                </pre>
+              ) : (
+                <div className="flex flex-col items-center justify-center h-full gap-3 py-8 text-xs">
+                  <FileIcon entry={entry} size={84} />
+                  <div className="text-base font-semibold">{entry.name}</div>
+                  <div style={{ color: 'var(--wf-text-secondary)' }}>
+                    {isFolderKind(entry.kind) ? 'Folder' : `${formatBytes(entry.sizeBytes)} · ${entry.mimeHint}`}
+                  </div>
+                  <div style={{ color: 'var(--wf-text-muted)' }}>
+                    Modified {formatDate(entry.modifiedUnixMs)}
+                  </div>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+};

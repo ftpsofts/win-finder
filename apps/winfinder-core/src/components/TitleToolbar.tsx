@@ -1,0 +1,264 @@
+import React, { useEffect, useRef } from 'react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Columns3,
+  Eye,
+  EyeOff,
+  FolderPlus,
+  GalleryHorizontalEnd,
+  Info,
+  LayoutGrid,
+  List,
+  PanelLeft,
+  Search,
+  Settings,
+  SlidersHorizontal,
+} from 'lucide-react';
+import { useAppStore } from '../stores/useAppStore';
+import { WindowControls } from './WindowControls';
+import type { SortField, ViewMode } from '@winfinder/shared-types';
+
+const VIEW_ITEMS: Array<{ mode: ViewMode; label: string; icon: React.ReactNode }> = [
+  { mode: 'icon', label: 'Icon View', icon: <LayoutGrid size={14} /> },
+  { mode: 'list', label: 'List View', icon: <List size={14} /> },
+  { mode: 'column', label: 'Column View', icon: <Columns3 size={14} /> },
+  { mode: 'gallery', label: 'Gallery View', icon: <GalleryHorizontalEnd size={14} /> },
+];
+
+export const TitleToolbar: React.FC = () => {
+  const activeTheme = useAppStore((s) => s.activeTheme);
+  const tab = useAppStore((s) => s.tabs.find((t) => t.id === s.activeTabId) ?? s.tabs[0]!);
+  const settings = useAppStore((s) => s.settings);
+  const selectedPaths = useAppStore((s) => s.selectedPaths);
+  const entries = useAppStore((s) => s.entries);
+  const searchFocusNonce = useAppStore((s) => s.searchFocusNonce);
+
+  const toggleSidebar = useAppStore((s) => s.toggleSidebar);
+  const goBack = useAppStore((s) => s.goBack);
+  const goForward = useAppStore((s) => s.goForward);
+  const setViewMode = useAppStore((s) => s.setViewMode);
+  const setSort = useAppStore((s) => s.setSort);
+  const setSearchQuery = useAppStore((s) => s.setSearchQuery);
+  const toggleHiddenFiles = useAppStore((s) => s.toggleHiddenFiles);
+  const createNewFolder = useAppStore((s) => s.createNewFolder);
+  const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
+  const setAboutOpen = useAppStore((s) => s.setAboutOpen);
+
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (searchFocusNonce > 0) searchRef.current?.focus();
+  }, [searchFocusNonce]);
+
+  const controlsLeft = activeTheme.layout.controlsPosition === 'left';
+  const canBack = tab.historyIndex > 0;
+  const canForward = tab.historyIndex < tab.history.length - 1;
+
+  const iconBtnStyle: React.CSSProperties = {
+    color: 'var(--wf-icon-primary)',
+    borderRadius: 'var(--wf-radius-control)',
+    padding: '5px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    border: 'none',
+    background: 'transparent',
+    cursor: 'pointer',
+  };
+
+  return (
+    <header
+      data-testid="toolbar"
+      data-tauri-drag-region
+      className="wf-toolbar flex items-center gap-2 px-3 shrink-0"
+    >
+      {controlsLeft && <WindowControls />}
+
+      <div className="flex items-center gap-1 shrink-0" data-tauri-drag-region="false">
+        <button
+          type="button"
+          title="Toggle Sidebar"
+          aria-label="Toggle Sidebar"
+          className="wf-focusable hover:opacity-100 opacity-85"
+          style={iconBtnStyle}
+          onClick={toggleSidebar}
+        >
+          <PanelLeft size={16} />
+        </button>
+
+        <button
+          type="button"
+          title="Back"
+          aria-label="Back"
+          disabled={!canBack}
+          className="wf-focusable disabled:opacity-30"
+          style={iconBtnStyle}
+          onClick={() => void goBack()}
+        >
+          <ChevronLeft size={16} />
+        </button>
+
+        <button
+          type="button"
+          title="Forward"
+          aria-label="Forward"
+          disabled={!canForward}
+          className="wf-focusable disabled:opacity-30"
+          style={iconBtnStyle}
+          onClick={() => void goForward()}
+        >
+          <ChevronRight size={16} />
+        </button>
+      </div>
+
+      <div
+        className="text-sm font-semibold truncate min-w-0 flex-1 px-1"
+        data-tauri-drag-region
+        style={{ color: 'var(--wf-text-primary)' }}
+      >
+        {tab.title}
+      </div>
+
+      {/* View Switcher */}
+      <div
+        className="flex items-center p-0.5 shrink-0"
+        style={{
+          background: 'var(--wf-bg-hover)',
+          borderRadius: 'var(--wf-radius-control)',
+          border: '1px solid var(--wf-border-subtle)',
+        }}
+      >
+        {VIEW_ITEMS.map((item) => {
+          const active = tab.viewMode === item.mode;
+          return (
+            <button
+              key={item.mode}
+              type="button"
+              title={item.label}
+              aria-label={item.label}
+              data-testid={`view-${item.mode}`}
+              aria-pressed={active}
+              onClick={() => setViewMode(item.mode)}
+              className="wf-focusable px-2 py-1 transition-colors"
+              style={{
+                borderRadius: 'calc(var(--wf-radius-control) - 2px)',
+                background: active ? 'var(--wf-bg-tab-active)' : 'transparent',
+                color: active ? 'var(--wf-accent)' : 'var(--wf-icon-secondary)',
+                border: 'none',
+                cursor: 'pointer',
+              }}
+            >
+              {item.icon}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Sort Selector */}
+      <div className="flex items-center gap-1 shrink-0">
+        <SlidersHorizontal size={13} style={{ color: 'var(--wf-icon-secondary)' }} />
+        <select
+          aria-label="Sort by"
+          value={tab.sortField}
+          onChange={(e) => setSort(e.target.value as SortField)}
+          className="text-xs px-1.5 py-1 wf-focusable"
+          style={{
+            background: 'var(--wf-bg-hover)',
+            color: 'var(--wf-text-primary)',
+            border: '1px solid var(--wf-border-subtle)',
+            borderRadius: 'var(--wf-radius-control)',
+          }}
+        >
+          <option value="name">Name</option>
+          <option value="modified">Date</option>
+          <option value="size">Size</option>
+          <option value="kind">Kind</option>
+        </select>
+      </div>
+
+      {/* Action Buttons */}
+      <div className="flex items-center gap-0.5 shrink-0">
+        <button
+          type="button"
+          title="New Folder (Ctrl+Shift+N)"
+          aria-label="New Folder"
+          data-testid="new-folder-btn"
+          className="wf-focusable"
+          style={iconBtnStyle}
+          onClick={() => void createNewFolder()}
+        >
+          <FolderPlus size={15} />
+        </button>
+
+        <button
+          type="button"
+          title={settings.showHiddenFiles ? 'Hide Hidden & System Files (Ctrl+Shift+.)' : 'Show Hidden & System Files (Ctrl+Shift+.)'}
+          aria-label="Toggle Hidden Files"
+          data-testid="toggle-hidden-btn"
+          aria-pressed={settings.showHiddenFiles}
+          className="wf-focusable"
+          style={{
+            ...iconBtnStyle,
+            color: settings.showHiddenFiles ? 'var(--wf-accent)' : 'var(--wf-icon-primary)',
+          }}
+          onClick={() => void toggleHiddenFiles()}
+        >
+          {settings.showHiddenFiles ? <Eye size={15} /> : <EyeOff size={15} />}
+        </button>
+
+        <button
+          type="button"
+          title="Settings & Themes"
+          aria-label="Settings"
+          data-testid="settings-btn"
+          className="wf-focusable"
+          style={iconBtnStyle}
+          onClick={() => setSettingsOpen(true)}
+        >
+          <Settings size={15} />
+        </button>
+
+        <button
+          type="button"
+          title="About WinFinder"
+          aria-label="About WinFinder"
+          data-testid="about-btn"
+          className="wf-focusable"
+          style={iconBtnStyle}
+          onClick={() => setAboutOpen(true)}
+        >
+          <Info size={15} />
+        </button>
+      </div>
+
+      {/* Search */}
+      <div
+        className="flex items-center gap-1.5 px-2 py-1 shrink-0 w-40"
+        style={{
+          background: 'var(--wf-bg-hover)',
+          border: '1px solid var(--wf-border-subtle)',
+          borderRadius: 'var(--wf-radius-control)',
+        }}
+      >
+        <Search size={13} style={{ color: 'var(--wf-icon-secondary)' }} />
+        <input
+          ref={searchRef}
+          type="text"
+          value={tab.searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search"
+          aria-label="Search folder"
+          className="bg-transparent border-none outline-none text-xs w-full"
+          style={{ color: 'var(--wf-text-primary)' }}
+        />
+      </div>
+
+      {!controlsLeft && <WindowControls />}
+
+      {/* Hidden accessibility hint count */}
+      <span className="sr-only">
+        {selectedPaths.length} of {entries.length} selected
+      </span>
+    </header>
+  );
+};

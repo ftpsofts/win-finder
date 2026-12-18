@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "noEmit": true,
+    "types": ["vite/client"],
+    "paths": {
+      "@themes/*": ["../../themes/*"],
+      "@plugins/*": ["../../plugins/*"]
+    }
+  },
+  "references": [
+    { "path": "../../packages/shared-types" },
+    { "path": "../../packages/theme-sdk" },
+    { "path": "../../packages/plugin-sdk" }
+  ],
+  "include": ["src"]
+}

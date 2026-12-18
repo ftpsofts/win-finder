@@ -1,0 +1,39 @@
+/* Scoped exclusively to macos-liquid-finder theme */
+[data-wf-theme="macos-liquid-finder"] .wf-window-shell {
+  backdrop-filter: blur(var(--wf-blur-backdrop)) saturate(var(--wf-glass-saturate));
+  -webkit-backdrop-filter: blur(var(--wf-blur-backdrop)) saturate(var(--wf-glass-saturate));
+  background-image: var(--wf-glass-sheen);
+  box-shadow: var(--wf-shadow-window), inset 0 1px 0 var(--wf-border-specular);
+}
+
+[data-wf-theme="macos-liquid-finder"] .wf-toolbar {
+  background-image: var(--wf-glass-specular);
+  box-shadow: inset 0 -1px 0 var(--wf-border-subtle), inset 0 1px 0 var(--wf-border-specular);
+}
+
+[data-wf-theme="macos-liquid-finder"] .wf-sidebar {
+  backdrop-filter: blur(var(--wf-blur-backdrop)) saturate(var(--wf-glass-saturate));
+  -webkit-backdrop-filter: blur(var(--wf-blur-backdrop)) saturate(var(--wf-glass-saturate));
+  box-shadow: inset -1px 0 0 var(--wf-border-subtle);
+}
+
+[data-wf-theme="macos-liquid-finder"] .wf-glass-panel {
+  backdrop-filter: blur(var(--wf-blur-popover)) saturate(var(--wf-glass-saturate));
+  -webkit-backdrop-filter: blur(var(--wf-blur-popover)) saturate(var(--wf-glass-saturate));
+  background-image: var(--wf-glass-specular);
+  box-shadow: var(--wf-shadow-popover), inset 0 1px 0 var(--wf-border-specular);
+}
+
+[data-wf-theme="macos-liquid-finder"] .wf-control-dot {
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.16);
+  transition: transform var(--wf-duration-fast) var(--wf-easing-standard), filter var(--wf-duration-fast) var(--wf-easing-standard);
+}
+
+[data-wf-theme="macos-liquid-finder"] .wf-control-dot:hover {
+  filter: brightness(0.95);
+}
+
+[data-wf-theme="macos-liquid-finder"] .wf-tab-pill-active {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), inset 0 1px 0 var(--wf-border-specular);
+}

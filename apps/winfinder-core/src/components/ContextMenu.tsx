@@ -1,0 +1,176 @@
+import React, { useEffect, useState } from 'react';
+import { COLOR_TAGS, type NativeMenuItem } from '@winfinder/shared-types';
+import { useAppStore } from '../stores/useAppStore';
+import { wfClient } from '../ipc/client';
+import { gatherPluginMenuItems, runPluginCommand, type MergedPluginMenuItem } from '../plugins/pluginHost';
+import { isFolderKind } from '../utils/format';
+
+export const ContextMenu: React.FC = () => {
+  const menu = useAppStore((s) => s.contextMenu);
+  const plugins = useAppStore((s) => s.plugins);
+  const clipboard = useAppStore((s) => s.clipboard);
+
+  const close = useAppStore((s) => s.closeContextMenu);
+  const navigate = useAppStore((s) => s.navigate);
+  const setQuickLookEntry = useAppStore((s) => s.setQuickLookEntry);
+  const setGetInfoEntry = useAppStore((s) => s.setGetInfoEntry);
+  const startRename = useAppStore((s) => s.startRename);
+  const setBatchRenameOpen = useAppStore((s) => s.setBatchRenameOpen);
+  const copyToClipboard = useAppStore((s) => s.copyToClipboard);
+  const pasteIntoCurrent = useAppStore((s) => s.pasteIntoCurrent);
+  const trashSelected = useAppStore((s) => s.trashSelected);
+  const createNewFolder = useAppStore((s) => s.createNewFolder);
+  const createNewFile = useAppStore((s) => s.createNewFile);
+  const setTagsForPaths = useAppStore((s) => s.setTagsForPaths);
+  const refresh = useAppStore((s) => s.refresh);
+  const pushToast = useAppStore((s) => s.pushToast);
+
+  const [pluginItems, setPluginItems] = useState<MergedPluginMenuItem[]>([]);
+  const [nativeItems, setNativeItems] = useState<NativeMenuItem[]>([]);
+
+  useEffect(() => {
+    if (!menu.open || menu.isBackground || menu.entries.length === 0) {
+      setPluginItems([]);
+      setNativeItems([]);
+      return;
+    }
+    const paths = menu.entries.map((e) => e.path);
+    void gatherPluginMenuItems(plugins, menu.entries).then(setPluginItems);
+    void wfClient.getNativeContextMenu(paths).then(setNativeItems).catch(() => setNativeItems([]));
+  }, [menu, plugins]);
+
+  if (!menu.open) return null;
+
+  const first = menu.entries[0];
+  const paths = menu.entries.map((e) => e.path);
+
+  const rowBtn = (label: string, onClick: () => void, danger = false, disabled = false) => (
+    <button
+      key={label}
+      type="button"
+      disabled={disabled}
+      onClick={() => {
+        close();
+        onClick();
+      }}
+      className="w-full text-left px-3 py-1.5 text-xs border-none bg-transparent cursor-pointer rounded hover:opacity-100 disabled:opacity-40 transition-colors"
+      style={{
+        color: danger ? 'var(--wf-danger)' : 'var(--wf-text-primary)',
+        borderRadius: 'calc(var(--wf-radius-item) - 2px)',
+      }}
+      onMouseEnter={(e) => {
+        if (!disabled) e.currentTarget.style.background = 'var(--wf-bg-selection)';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.background = 'transparent';
+      }}
+    >
+      {label}
+    </button>
+  );
+
+  const divider = (k: string) => (
+    <div key={k} className="my-1 h-px" style={{ background: 'var(--wf-border-subtle)' }} />
+  );
+
+  const left = Math.min(menu.x, window.innerWidth - 250);
+  const top = Math.min(menu.y, window.innerHeight - 340);
+
+  return (
+    <div className="fixed inset-0 z-50" onClick={close} onContextMenu={(e) => { e.preventDefault(); close(); }}>
+      <div
+        role="menu"
+        data-testid="context-menu"
+        onClick={(e) => e.stopPropagation()}
+        className="wf-glass-panel fixed w-60 p-1.5 flex flex-col"
+        style={{ left: Math.max(8, left), top: Math.max(8, top) }}
+      >
+        {menu.isBackground ? (
+          <>
+            {rowBtn('New Folder', () => void createNewFolder())}
+            {rowBtn('New Text File', () => void createNewFile())}
+            {rowBtn('Paste', () => void pasteIntoCurrent(), false, !clipboard)}
+            {divider('d-bg')}
+            {rowBtn('Refresh', () => void refresh())}
+          </>
+        ) : (
+          <>
+            {first && rowBtn('Open', () => (isFolderKind(first.kind) ? void navigate(first.path) : void wfClient.openDefault(first.path)))}
+            {first && rowBtn('Quick Look', () => setQuickLookEntry(first))}
+            {first && rowBtn('Get Info', () => setGetInfoEntry(first))}
+            {divider('d-1')}
+            {first && menu.entries.length === 1 && rowBtn('Rename', () => startRename(first.path))}
+            {menu.entries.length > 1 && rowBtn('Batch Rename…', () => setBatchRenameOpen(true))}
+            {rowBtn('Copy', () => copyToClipboard('copy', paths))}
+            {rowBtn('Cut', () => copyToClipboard('cut', paths))}
+            {rowBtn('Compress to ZIP', () => {
+              if (!first) return;
+              const outZip = `${first.parentPath}\\${first.name}.zip`;
+              void wfClient.zipCompress(paths, outZip).then(() => {
+                pushToast({ title: 'Archive Created', body: outZip, level: 'info' });
+                void refresh();
+              }).catch((err: unknown) => {
+                pushToast({ title: 'Compress Failed', body: String(err), level: 'error' });
+              });
+            })}
+            {divider('d-tags')}
+            <div className="px-3 py-1 flex items-center gap-1.5">
+              <span className="text-[10px] mr-1" style={{ color: 'var(--wf-text-muted)' }}>Tags</span>
+              {COLOR_TAGS.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  title={`Tag: ${tag}`}
+                  aria-label={`Tag ${tag}`}
+                  onClick={() => {
+                    close();
+                    void setTagsForPaths(paths, [tag]);
+                  }}
+                  className="w-3.5 h-3.5 rounded-full border-none cursor-pointer transition-transform hover:scale-125"
+                  style={{ background: `var(--wf-tag-${tag})` }}
+                />
+              ))}
+              <button
+                type="button"
+                title="Clear tags"
+                onClick={() => {
+                  close();
+                  void setTagsForPaths(paths, []);
+                }}
+                className="text-[10px] border-none bg-transparent cursor-pointer ml-auto"
+                style={{ color: 'var(--wf-text-muted)' }}
+              >
+                Clear
+              </button>
+            </div>
+
+            {pluginItems.length > 0 && (
+              <>
+                {divider('d-plugins')}
+                {pluginItems.map((item) =>
+                  rowBtn(item.label, () => {
+                    void runPluginCommand(plugins, item.pluginId, item.id, menu.entries);
+                  }),
+                )}
+              </>
+            )}
+
+            {nativeItems.length > 0 && (
+              <>
+                {divider('d-native')}
+                {nativeItems.map((item) =>
+                  rowBtn(item.label, () => {
+                    void wfClient.invokeNativeContextMenu(paths, item.verb);
+                  }),
+                )}
+              </>
+            )}
+
+            {divider('d-del')}
+            {rowBtn('Move to Trash', () => void trashSelected(paths), true)}
+          </>
+        )}
+      </div>
+    </div>
+  );
+};

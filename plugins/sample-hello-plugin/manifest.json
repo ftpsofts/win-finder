@@ -1,0 +1,23 @@
+{
+  "id": "sample-hello-plugin",
+  "name": "Hello WinFinder Sample",
+  "version": "0.1.0",
+  "apiVersion": "1.0",
+  "kind": "ui",
+  "author": "Fintech Point Software Solutions",
+  "description": "Reference JS/TS UI plugin demonstrating a custom context menu action and custom Quick Look previewer (.wfnote, .hello).",
+  "license": "Apache-2.0",
+  "entry": "index.js",
+  "capabilities": ["fs:read", "context-menu", "quicklook", "ui:notify"],
+  "contributes": {
+    "contextMenuItems": [
+      {
+        "id": "sample.inspect",
+        "label": "Hello Inspect (Sample Plugin)",
+        "allowDirectories": true,
+        "allowMultiple": true
+      }
+    ],
+    "quickLookExtensions": [".wfnote", ".hello"]
+  }
+}

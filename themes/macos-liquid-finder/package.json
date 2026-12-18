@@ -1,0 +1,10 @@
+{
+  "name": "@winfinder/theme-macos-liquid-finder",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "exports": {
+    "./theme.json": "./theme.json",
+    "./styles.css": "./styles.css"
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ftpsofts.com/schemas/winfinder/plugin.v1.json",
+  "title": "WinFinder Plugin Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "version", "apiVersion", "kind", "author", "capabilities"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-_]{1,63}$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "version": { "type": "string", "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?$" },
+    "apiVersion": { "const": "1.0" },
+    "kind": { "enum": ["ui", "native-sidecar"] },
+    "author": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "description": { "type": "string", "maxLength": 512 },
+    "license": { "type": "string", "default": "Apache-2.0" },
+    "homepage": { "type": "string", "format": "uri" },
+    "entry": { "type": "string", "pattern": "^(?!/)(?!.*\\.\\.)[a-zA-Z0-9._/-]+\\.(js|mjs)$" },
+    "sidecar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["executables", "transport"],
+      "properties": {
+        "executables": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "windows-x64": { "type": "string", "pattern": "^(?!/)(?!.*\\.\\.)[a-zA-Z0-9._/-]+\\.exe$" },
+            "windows-arm64": { "type": "string", "pattern": "^(?!/)(?!.*\\.\\.)[a-zA-Z0-9._/-]+\\.exe$" },
+            "linux-x64": { "type": "string", "pattern": "^(?!/)(?!.*\\.\\.)[a-zA-Z0-9._/-]+$" }
+          }
+        },
+        "transport": { "enum": ["stdio", "named-pipe"] },
+        "args": { "type": "array", "items": { "type": "string", "maxLength": 128 } },
+        "startupTimeoutMs": { "type": "integer", "minimum": 500, "maximum": 15000 },
+        "requestTimeoutMs": { "type": "integer", "minimum": 500, "maximum": 60000 }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "fs:read",
+          "fs:write",
+          "context-menu",
+          "quicklook",
+          "metadata:tags",
+          "shell:native",
+          "ui:notify",
+          "ui:panel"
+        ]
+      }
+    },
+    "contributes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contextMenuItems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-_.:]{1,63}$" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "extensions": { "type": "array", "items": { "type": "string" } },
+              "allowDirectories": { "type": "boolean" },
+              "allowMultiple": { "type": "boolean" }
+            }
+          }
+        },
+        "quickLookExtensions": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^\\.[a-z0-9]+$" }
+        }
+      }
+    }
+  }
+}

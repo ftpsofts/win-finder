@@ -1,0 +1,280 @@
+import React, { useEffect, useMemo } from 'react';
+import { FolderOpen } from 'lucide-react';
+import { useAppStore, selectVisibleEntries } from './stores/useAppStore';
+import { isFolderKind, sortEntries } from './utils/format';
+import { matchKeyAction } from './utils/keymap';
+import { TitleToolbar } from './components/TitleToolbar';
+import { TabBar } from './components/TabBar';
+import { Sidebar } from './components/Sidebar';
+import { PathBar } from './components/PathBar';
+import { StatusBar } from './components/StatusBar';
+import { IconView } from './components/views/IconView';
+import { ListView } from './components/views/ListView';
+import { ColumnView } from './components/views/ColumnView';
+import { GalleryView } from './components/views/GalleryView';
+import { QuickLookModal } from './components/QuickLookModal';
+import { ContextMenu } from './components/ContextMenu';
+import { TransferQueue } from './components/TransferQueue';
+import { ConflictModal } from './components/ConflictModal';
+import { BatchRenameModal } from './components/BatchRenameModal';
+import { GetInfoModal } from './components/GetInfoModal';
+import { AboutModal } from './components/AboutModal';
+import { SettingsModal } from './components/SettingsModal';
+import { ErrorToastStack } from './components/ErrorToast';
+import { wfClient } from './ipc/client';
+
+export const App: React.FC = () => {
+  const init = useAppStore((s) => s.init);
+  const initialized = useAppStore((s) => s.initialized);
+  const activeTab = useAppStore((s) => s.tabs.find((t) => t.id === s.activeTabId) ?? s.tabs[0]!);
+  const rawEntries = useAppStore(selectVisibleEntries);
+  const loading = useAppStore((s) => s.loading);
+  const lastError = useAppStore((s) => s.lastError);
+
+  const sortedEntries = useMemo(
+    () => sortEntries(rawEntries, activeTab.sortField, activeTab.sortDirection),
+    [rawEntries, activeTab.sortField, activeTab.sortDirection],
+  );
+
+  useEffect(() => {
+    void init();
+  }, [init]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const state = useAppStore.getState();
+      const action = matchKeyAction(e, state.settings.keymapPreset);
+      if (!action) return;
+
+      if (action === 'escape') {
+        if (state.quickLookEntry) {
+          state.setQuickLookEntry(null);
+          return;
+        }
+        if (state.getInfoEntry) {
+          state.setGetInfoEntry(null);
+          return;
+        }
+        if (state.contextMenu.open) {
+          state.closeContextMenu();
+          return;
+        }
+        if (state.batchRenameOpen) {
+          state.setBatchRenameOpen(false);
+          return;
+        }
+        if (state.settingsOpen) {
+          state.setSettingsOpen(false);
+          return;
+        }
+        if (state.aboutOpen) {
+          state.setAboutOpen(false);
+          return;
+        }
+        if (state.renamingPath) {
+          state.cancelRename();
+          return;
+        }
+        state.setSelection([]);
+        return;
+      }
+
+      const firstSelected = state.entries.find((item) => state.selectedPaths.includes(item.path));
+
+      switch (action) {
+        case 'open':
+          if (firstSelected) {
+            e.preventDefault();
+            if (isFolderKind(firstSelected.kind)) void state.navigate(firstSelected.path);
+            else void wfClient.openDefault(firstSelected.path);
+          }
+          break;
+        case 'rename':
+          if (firstSelected) {
+            e.preventDefault();
+            state.startRename(firstSelected.path);
+          }
+          break;
+        case 'parent':
+          e.preventDefault();
+          void state.goParent();
+          break;
+        case 'back':
+          e.preventDefault();
+          void state.goBack();
+          break;
+        case 'forward':
+          e.preventDefault();
+          void state.goForward();
+          break;
+        case 'newTab':
+          e.preventDefault();
+          state.createTab();
+          break;
+        case 'closeTab':
+          e.preventDefault();
+          state.closeTab(state.activeTabId);
+          break;
+        case 'nextTab':
+          e.preventDefault();
+          state.cycleTab(1);
+          break;
+        case 'prevTab':
+          e.preventDefault();
+          state.cycleTab(-1);
+          break;
+        case 'newFolder':
+          e.preventDefault();
+          void state.createNewFolder();
+          break;
+        case 'quickLook':
+          if (state.quickLookEntry) {
+            e.preventDefault();
+            state.setQuickLookEntry(null);
+          } else if (firstSelected) {
+            e.preventDefault();
+            state.setQuickLookEntry(firstSelected);
+          }
+          break;
+        case 'getInfo':
+          if (firstSelected) {
+            e.preventDefault();
+            state.setGetInfoEntry(firstSelected);
+          }
+          break;
+        case 'toggleHidden':
+          e.preventDefault();
+          void state.toggleHiddenFiles();
+          break;
+        case 'viewIcon':
+          e.preventDefault();
+          state.setViewMode('icon');
+          break;
+        case 'viewList':
+          e.preventDefault();
+          state.setViewMode('list');
+          break;
+        case 'viewColumn':
+          e.preventDefault();
+          state.setViewMode('column');
+          break;
+        case 'viewGallery':
+          e.preventDefault();
+          state.setViewMode('gallery');
+          break;
+        case 'focusPathBar':
+          e.preventDefault();
+          state.setPathBarEditing(true);
+          break;
+        case 'focusSearch':
+          e.preventDefault();
+          state.requestSearchFocus();
+          break;
+        case 'selectAll':
+          e.preventDefault();
+          state.selectAll();
+          break;
+        case 'copy':
+          if (state.selectedPaths.length > 0) {
+            e.preventDefault();
+            state.copyToClipboard('copy');
+          }
+          break;
+        case 'cut':
+          if (state.selectedPaths.length > 0) {
+            e.preventDefault();
+            state.copyToClipboard('cut');
+          }
+          break;
+        case 'paste':
+          if (state.clipboard) {
+            e.preventDefault();
+            void state.pasteIntoCurrent();
+          }
+          break;
+        case 'trash':
+          if (state.selectedPaths.length > 0) {
+            e.preventDefault();
+            void state.trashSelected();
+          }
+          break;
+        case 'deletePermanent':
+          if (state.selectedPaths.length > 0) {
+            e.preventDefault();
+            void state.deletePermanentSelected();
+          }
+          break;
+        case 'undo':
+          e.preventDefault();
+          void state.undo();
+          break;
+        case 'redo':
+          e.preventDefault();
+          void state.redo();
+          break;
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  if (!initialized) {
+    return (
+      <div className="wf-window-shell items-center justify-center text-xs" style={{ color: 'var(--wf-text-muted)' }}>
+        Loading WinFinder…
+      </div>
+    );
+  }
+
+  return (
+    <div className="wf-window-shell" data-testid="winfinder-shell">
+      <TitleToolbar />
+      <TabBar />
+
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        <Sidebar />
+        <main className="wf-content flex flex-col flex-1 min-w-0 min-h-0 relative">
+          {loading ? (
+            <div className="flex-1 flex items-center justify-center text-xs" style={{ color: 'var(--wf-text-muted)' }}>
+              Loading…
+            </div>
+          ) : lastError ? (
+            <div className="flex-1 flex flex-col items-center justify-center gap-2 text-xs p-6 text-center">
+              <div className="font-semibold" style={{ color: 'var(--wf-danger)' }}>
+                Unable to open folder
+              </div>
+              <div style={{ color: 'var(--wf-text-secondary)' }}>{lastError}</div>
+            </div>
+          ) : sortedEntries.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center gap-2 text-xs" style={{ color: 'var(--wf-text-muted)' }}>
+              <FolderOpen size={36} strokeWidth={1.3} />
+              <span>This folder is empty</span>
+            </div>
+          ) : activeTab.viewMode === 'icon' ? (
+            <IconView entries={sortedEntries} />
+          ) : activeTab.viewMode === 'list' ? (
+            <ListView entries={sortedEntries} />
+          ) : activeTab.viewMode === 'column' ? (
+            <ColumnView entries={sortedEntries} />
+          ) : (
+            <GalleryView entries={sortedEntries} />
+          )}
+        </main>
+      </div>
+
+      <PathBar />
+      <StatusBar />
+
+      {/* Overlays & Modals */}
+      <QuickLookModal />
+      <ContextMenu />
+      <TransferQueue />
+      <ConflictModal />
+      <BatchRenameModal />
+      <GetInfoModal />
+      <AboutModal />
+      <SettingsModal />
+      <ErrorToastStack />
+    </div>
+  );
+};

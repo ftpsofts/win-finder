@@ -1,0 +1,33 @@
+[package]
+name = "win32-shell-bridge"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "win32-shell-bridge"
+path = "src/main.rs"
+
+[dependencies]
+base64.workspace = true
+dirs.workspace = true
+image.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+winfinder-shared-types.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.58", features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_System_Com",
+    "Win32_Security",
+    "Win32_System_IO",
+] }
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -1,0 +1,107 @@
+@import "tailwindcss";
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--wf-text-primary);
+  font-family: var(--wf-font-sans);
+  font-size: var(--wf-font-size-md);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.wf-window-shell {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--wf-bg-window);
+  border: 1px solid var(--wf-border-window);
+  border-radius: var(--wf-radius-window);
+  overflow: hidden;
+  position: relative;
+  color: var(--wf-text-primary);
+}
+
+html[data-wf-maximized="true"] .wf-window-shell {
+  border-radius: 0;
+  border-width: 0;
+}
+
+.wf-toolbar {
+  height: var(--wf-toolbar-height);
+  background: var(--wf-bg-toolbar);
+  border-bottom: 1px solid var(--wf-border-subtle);
+}
+
+.wf-sidebar {
+  background: var(--wf-bg-sidebar);
+  border-right: 1px solid var(--wf-border-subtle);
+}
+
+.wf-content {
+  background: var(--wf-bg-content);
+}
+
+.wf-pathbar {
+  height: var(--wf-pathbar-height);
+  background: var(--wf-bg-surface);
+  border-top: 1px solid var(--wf-border-subtle);
+}
+
+.wf-statusbar {
+  height: var(--wf-statusbar-height);
+  background: var(--wf-bg-surface);
+  border-top: 1px solid var(--wf-border-subtle);
+}
+
+.wf-glass-panel {
+  background: var(--wf-bg-elevated);
+  border: 1px solid var(--wf-border-strong);
+  border-radius: var(--wf-radius-panel);
+  box-shadow: var(--wf-shadow-popover);
+}
+
+.wf-focusable:focus-visible {
+  outline: 2px solid var(--wf-focus-ring);
+  outline-offset: 1px;
+}
+
+.wf-marquee {
+  position: absolute;
+  pointer-events: none;
+  background: var(--wf-accent-soft);
+  border: 1px solid var(--wf-accent);
+  border-radius: 3px;
+  z-index: 30;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--wf-border-strong);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--wf-text-muted);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}

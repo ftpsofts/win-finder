@@ -1,0 +1,37 @@
+{
+  "name": "winfinder",
+  "private": true,
+  "version": "0.1.0",
+  "description": "WinFinder — Open-source Windows File Manager with swappable macOS Tahoe Liquid Glass UI by Fintech Point Software Solutions",
+  "license": "Apache-2.0",
+  "author": "Fintech Point Software Solutions",
+  "workspaces": [
+    "apps/winfinder-core",
+    "packages/*",
+    "themes/*",
+    "plugins/sample-hello-plugin"
+  ],
+  "scripts": {
+    "typecheck": "tsc -b packages/shared-types packages/theme-sdk packages/plugin-sdk && npm --workspace apps/winfinder-core run typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "npm run build --workspace @winfinder/shared-types && npm run build --workspace @winfinder/theme-sdk && npm run build --workspace @winfinder/plugin-sdk && npm run build --workspace winfinder-core",
+    "test:e2e": "playwright test",
+    "lint:no-hardcoded-theme": "node scripts/check-no-hardcoded-theme.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.3.0",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "jsdom": "^26.1.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.2"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}

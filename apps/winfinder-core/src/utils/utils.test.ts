@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import type { FileEntry } from '@winfinder/shared-types';
+import {
+  computeBatchRename,
+  nextKeepBothName,
+  renameSelectionRange,
+  sortEntries,
+} from './format';
+import { matchKeyAction } from './keymap';
+
+function makeFakeEntry(i: number): FileEntry {
+  return {
+    id: `f-${i}`,
+    name: `file-${String(50000 - i).padStart(5, '0')}.txt`,
+    path: `C:\\bench\\file-${i}.txt`,
+    parentPath: 'C:\\bench',
+    kind: i % 50 === 0 ? 'directory' : 'file',
+    extension: i % 50 === 0 ? '' : 'txt',
+    sizeBytes: (i * 97) % 1_000_000,
+    createdUnixMs: 1_700_000_000_000,
+    modifiedUnixMs: 1_700_000_000_000 + i,
+    accessedUnixMs: 1_700_000_000_000 + i,
+    attributes: {
+      hidden: false,
+      system: false,
+      readOnly: false,
+      archive: true,
+      compressed: false,
+      encrypted: false,
+      reparsePoint: false,
+    },
+    mimeHint: 'text/plain',
+    tags: [],
+  };
+}
+
+describe('format & keymap utilities', () => {
+  it('computes extension-preserving rename ranges', () => {
+    expect(renameSelectionRange('report.final.pdf', false)).toEqual([0, 12]);
+    expect(renameSelectionRange('MyFolder', true)).toEqual([0, 8]);
+    expect(renameSelectionRange('.gitignore', false)).toEqual([0, 10]);
+  });
+
+  it('computes batch rename modes cleanly', () => {
+    const sample = [makeFakeEntry(1), makeFakeEntry(2)];
+    sample[0]!.name = 'photo_old.png';
+    sample[0]!.extension = 'png';
+    sample[0]!.kind = 'file';
+    sample[1]!.name = 'banner_old.png';
+    sample[1]!.extension = 'png';
+    sample[1]!.kind = 'file';
+
+    const replaced = computeBatchRename(sample, {
+      mode: 'replace',
+      findText: '_old',
+      replaceText: '_new',
+      addText: '',
+      addPosition: 'prefix',
+      formatTemplate: '',
+      startIndex: 1,
+    });
+    expect(replaced.map((x) => x.nextName)).toEqual(['photo_new.png', 'banner_new.png']);
+
+    const formatted = computeBatchRename(sample, {
+      mode: 'format',
+      findText: '',
+      replaceText: '',
+      addText: '',
+      addPosition: 'prefix',
+      formatTemplate: 'shot-{n}',
+      startIndex: 10,
+    });
+    expect(formatted.map((x) => x.nextName)).toEqual(['shot-010.png', 'shot-011.png']);
+  });
+
+  it('generates collision-free keep-both names', () => {
+    const existing = new Set(['notes.txt', 'notes (1).txt']);
+    expect(nextKeepBothName(existing, 'notes.txt')).toBe('notes (2).txt');
+  });
+
+  it('sorts 50,000 synthetic items keeping folders first', () => {
+    const items = Array.from({ length: 50_000 }, (_, i) => makeFakeEntry(i));
+    const sorted = sortEntries(items, 'name', 'asc');
+    expect(sorted.length).toBe(50_000);
+    expect(sorted[0]!.kind).toBe('directory');
+    expect(sorted[sorted.length - 1]!.kind).toBe('file');
+  });
+
+  it('matches Windows-native vs macOS keymap presets and yields to text inputs', () => {
+    const enterWin = new KeyboardEvent('keydown', { key: 'Enter' });
+    expect(matchKeyAction(enterWin, 'windows')).toBe('open');
+    expect(matchKeyAction(enterWin, 'macos')).toBe('rename');
+
+    const f2Win = new KeyboardEvent('keydown', { key: 'F2' });
+    expect(matchKeyAction(f2Win, 'windows')).toBe('rename');
+
+    const cmdO = new KeyboardEvent('keydown', { key: 'o', metaKey: true });
+    expect(matchKeyAction(cmdO, 'macos')).toBe('open');
+
+    const input = document.createElement('input');
+    const spaceInInput = new KeyboardEvent('keydown', { key: ' ' });
+    Object.defineProperty(spaceInInput, 'target', { value: input });
+    expect(matchKeyAction(spaceInInput, 'windows')).toBeNull();
+  });
+});

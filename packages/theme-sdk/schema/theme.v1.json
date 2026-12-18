@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ftpsofts.com/schemas/winfinder/theme.v1.json",
+  "title": "WinFinder Theme Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "version", "apiVersion", "author", "layout", "tokens", "animations"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,63}$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "version": { "type": "string", "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?$" },
+    "apiVersion": { "const": "1.0" },
+    "author": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "description": { "type": "string", "maxLength": 512 },
+    "homepage": { "type": "string", "format": "uri" },
+    "license": { "type": "string", "default": "Apache-2.0" },
+    "supportsModes": {
+      "type": "array",
+      "items": { "enum": ["light", "dark"] },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "defaultMode": { "enum": ["light", "dark", "system"] },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["controlsPosition", "toolbarStyle", "windowCornerRadius", "backdropBlur", "animationPreset"],
+      "properties": {
+        "controlsPosition": { "enum": ["left", "right"] },
+        "controlsStyle": { "enum": ["traffic-lights", "standard-glyphs", "minimal-dots"] },
+        "toolbarStyle": { "enum": ["unified", "compact", "classic"] },
+        "windowCornerRadius": { "type": "string", "pattern": "^\\d+(\\.\\d+)?(px|rem)$" },
+        "backdropBlur": { "type": "string", "pattern": "^\\d+(\\.\\d+)?px$" },
+        "vibrancyPreference": { "enum": ["mica", "acrylic", "css-only"] },
+        "animationPreset": { "enum": ["tahoe-spring", "crisp", "reduced", "none"] },
+        "sidebarDefaultWidth": { "type": "integer", "minimum": 160, "maximum": 420 },
+        "tabBarStyle": { "enum": ["integrated-pills", "top-strip", "minimal"] },
+        "density": { "enum": ["comfortable", "compact"] },
+        "showPathBarDefault": { "type": "boolean" },
+        "showStatusBarDefault": { "type": "boolean" }
+      }
+    },
+    "animations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["preset", "durationFastMs", "durationNormalMs", "easingStandard"],
+      "properties": {
+        "preset": { "enum": ["tahoe-spring", "crisp", "reduced", "none"] },
+        "durationFastMs": { "type": "integer", "minimum": 0, "maximum": 400 },
+        "durationNormalMs": { "type": "integer", "minimum": 0, "maximum": 800 },
+        "easingStandard": { "type": "string", "minLength": 1 },
+        "springStiffness": { "type": "number", "minimum": 50, "maximum": 1000 },
+        "springDamping": { "type": "number", "minimum": 5, "maximum": 100 },
+        "springMass": { "type": "number", "minimum": 0.2, "maximum": 3 }
+      }
+    },
+    "tokens": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["light", "dark"],
+      "properties": {
+        "light": { "$ref": "#/$defs/tokenMap" },
+        "dark": { "$ref": "#/$defs/tokenMap" }
+      }
+    },
+    "windowControls": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "closeColor": { "type": "string" },
+        "minimizeColor": { "type": "string" },
+        "maximizeColor": { "type": "string" },
+        "inactiveColor": { "type": "string" },
+        "sizePx": { "type": "integer", "minimum": 10, "maximum": 36 },
+        "gapPx": { "type": "integer", "minimum": 0, "maximum": 20 }
+      }
+    },
+    "stylesheets": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-zA-Z0-9._/-]+\\.css$" }
+    }
+  },
+  "$defs": {
+    "tokenMap": {
+      "type": "object",
+      "patternProperties": {
+        "^--wf-[a-z0-9-]+$": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    }
+  }
+}

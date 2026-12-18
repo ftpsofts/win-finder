@@ -1,0 +1,33 @@
+[package]
+name = "winfinder-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+base64.workspace = true
+dirs.workspace = true
+linux-fs-fallback.workspace = true
+lru.workspace = true
+notify.workspace = true
+percent-encoding.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+walkdir.workspace = true
+winfinder-shared-types.workspace = true
+zip.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+window-vibrancy = "0.5"
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -1,0 +1,12 @@
+/* Scoped exclusively to minimal-test-theme */
+[data-wf-theme="minimal-test-theme"] .wf-window-shell {
+  box-shadow: var(--wf-shadow-window);
+}
+
+[data-wf-theme="minimal-test-theme"] .wf-control-dot {
+  border-radius: 3px;
+}
+
+[data-wf-theme="minimal-test-theme"] .wf-tab-pill-active {
+  border-bottom: 2px solid var(--wf-accent);
+}
