@@ -350,6 +350,23 @@ fn locate_sidecar_binary() -> PathBuf {
     PathBuf::from(bin_name)
 }
 
+fn install_panic_logger(data_root: &std::path::Path) {
+    let log_path = data_root.join("crash.log");
+    std::panic::set_hook(Box::new(move |info| {
+        use std::io::Write;
+        if let Some(parent) = log_path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&log_path)
+        {
+            let _ = writeln!(f, "WinFinder panic: {info}");
+        }
+    }));
+}
+
 pub fn run() {
     let provider: Arc<dyn FsProvider> = Arc::new(LinuxFsProvider::new());
     let coordinator = Arc::new(EnumerationCoordinator::new());
@@ -358,6 +375,7 @@ pub fn run() {
     let data_root = dirs::data_local_dir()
         .unwrap_or_else(std::env::temp_dir)
         .join("WinFinder");
+    install_panic_logger(&data_root);
     let persistence = Arc::new(PersistenceStore::open(data_root));
     let sidecar = Arc::new(SidecarSupervisor::new(
         "win32-shell-bridge",
@@ -418,7 +436,8 @@ pub fn run() {
                 chrome::apply_window_vibrancy(&win, "mica");
             }
             let handle = app.handle().clone();
-            let _ = watcher_for_setup.start(move |ev| {
+            let rt_handle = tauri::async_runtime::handle();
+            let _ = watcher_for_setup.start_on(rt_handle.inner(), move |ev| {
                 let _ = handle.emit("fs://changed", ev);
             });
             tauri::async_runtime::spawn(async move {

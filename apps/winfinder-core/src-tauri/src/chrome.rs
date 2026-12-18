@@ -17,27 +17,32 @@ pub fn detect_platform_tier() -> PlatformTier {
 
 #[cfg(windows)]
 fn is_windows_11() -> bool {
-    // Windows 11 reports build >= 22000. Query via environment-safe `cmd` fallback avoided;
-    // inspect OS version via registry or default cleanly to build detection via std command?
-    // Even cleaner: check RtlGetVersion-free build number via `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion`.
+    use std::os::windows::process::CommandExt;
     use std::process::Command;
-    let out = Command::new("reg")
-        .args([
-            "query",
-            r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion",
-            "/v",
-            "CurrentBuildNumber",
-        ])
-        .output();
-    if let Ok(output) = out {
-        let text = String::from_utf8_lossy(&output.stdout);
-        for token in text.split_whitespace() {
-            if let Ok(build) = token.parse::<u32>() {
-                return build >= 22000;
+    use std::sync::OnceLock;
+
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    static IS_WIN11: OnceLock<bool> = OnceLock::new();
+    *IS_WIN11.get_or_init(|| {
+        let out = Command::new("reg")
+            .args([
+                "query",
+                r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion",
+                "/v",
+                "CurrentBuildNumber",
+            ])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output();
+        if let Ok(output) = out {
+            let text = String::from_utf8_lossy(&output.stdout);
+            for token in text.split_whitespace() {
+                if let Ok(build) = token.parse::<u32>() {
+                    return build >= 22000;
+                }
             }
         }
-    }
-    false
+        false
+    })
 }
 
 pub fn apply_window_vibrancy(window: &tauri::WebviewWindow, preference: &str) {

@@ -163,6 +163,13 @@ impl DebouncedWatcher {
     where
         F: Fn(FsChangeEvent) + Send + 'static,
     {
+        self.start_on(&tokio::runtime::Handle::current(), on_batch)
+    }
+
+    pub fn start_on<F>(&self, handle: &tokio::runtime::Handle, on_batch: F) -> Result<(), FsError>
+    where
+        F: Fn(FsChangeEvent) + Send + 'static,
+    {
         let (tx, mut rx) = mpsc::unbounded_channel::<notify::Result<Event>>();
         let watcher = notify::recommended_watcher(move |res| {
             let _ = tx.send(res);
@@ -172,7 +179,7 @@ impl DebouncedWatcher {
         *self.watcher.lock().unwrap_or_else(|e| e.into_inner()) = Some(watcher);
 
         let debounce = Duration::from_millis(self.debounce_ms);
-        tokio::spawn(async move {
+        handle.spawn(async move {
             let mut pending_paths: HashSet<String> = HashSet::new();
             let mut pending_kinds: HashSet<String> = HashSet::new();
             while let Some(first) = rx.recv().await {
