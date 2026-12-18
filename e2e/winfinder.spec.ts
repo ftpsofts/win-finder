@@ -91,7 +91,7 @@ test.describe('WinFinder E2E', () => {
     // About modal
     await page.getByTestId('about-btn').click();
     await expect(page.getByTestId('about-modal')).toBeVisible();
-    await expect(page.getByText('Fintech Point Software Solutions')).toBeVisible();
-    await expect(page.getByText('git.ftpsofts.com')).toBeVisible();
+    await expect(page.getByText('Fintech Point Software Solutions').first()).toBeVisible();
+    await expect(page.getByRole('link', { name: /git\.ftpsofts\.com/ })).toBeVisible();
   });
 });

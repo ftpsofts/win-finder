@@ -320,7 +320,7 @@ pub fn move_to_recycle_bin(paths: &[String]) -> Result<Value, (i64, String)> {
         wFunc: FO_DELETE,
         pFrom: PCWSTR(double_null.as_ptr()),
         pTo: PCWSTR::null(),
-        fFlags: (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT) as u16,
+        fFlags: (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT).0 as u16,
         fAnyOperationsAborted: false.into(),
         hNameMappings: std::ptr::null_mut(),
         lpszProgressTitle: PCWSTR::null(),

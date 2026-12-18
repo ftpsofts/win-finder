@@ -13,6 +13,8 @@ const TEXT_EXTS = new Set([
   'txt', 'md', 'markdown', 'json', 'ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs',
   'rs', 'py', 'toml', 'yaml', 'yml', 'css', 'html', 'xml', 'csv', 'ini', 'log', 'cfg',
 ]);
+const VIDEO_EXTS = new Set(['mp4', 'm4v', 'webm', 'mov']);
+const AUDIO_EXTS = new Set(['mp3', 'wav', 'ogg', 'flac']);
 
 function BrokenPluginRenderDemo(): React.ReactElement {
   throw new Error('Simulated unhandled render exception in third-party plugin');
@@ -28,6 +30,7 @@ export const QuickLookModal: React.FC = () => {
 
   const [textContent, setTextContent] = useState<string | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [mediaUrl, setMediaUrl] = useState<{ kind: 'video' | 'audio' | 'pdf'; url: string } | null>(null);
   const [pluginPreview, setPluginPreview] = useState<{
     pluginId: string;
     pluginName: string;
@@ -37,6 +40,7 @@ export const QuickLookModal: React.FC = () => {
   useEffect(() => {
     setTextContent(null);
     setImageUrl(null);
+    setMediaUrl(null);
     setPluginPreview(null);
     if (!entry) return;
 
@@ -53,6 +57,15 @@ export const QuickLookModal: React.FC = () => {
         if (!cancelled && thumb) {
           setImageUrl(`data:${thumb.mimeType};base64,${thumb.dataBase64}`);
         }
+      } else if (VIDEO_EXTS.has(entry.extension)) {
+        const b64 = await wfClient.readBinaryBase64(entry.path, 24 * 1024 * 1024).catch(() => '');
+        if (!cancelled && b64) setMediaUrl({ kind: 'video', url: `data:${entry.mimeHint};base64,${b64}` });
+      } else if (AUDIO_EXTS.has(entry.extension)) {
+        const b64 = await wfClient.readBinaryBase64(entry.path, 16 * 1024 * 1024).catch(() => '');
+        if (!cancelled && b64) setMediaUrl({ kind: 'audio', url: `data:${entry.mimeHint};base64,${b64}` });
+      } else if (entry.extension === 'pdf') {
+        const b64 = await wfClient.readBinaryBase64(entry.path, 16 * 1024 * 1024).catch(() => '');
+        if (!cancelled && b64) setMediaUrl({ kind: 'pdf', url: `data:application/pdf;base64,${b64}` });
       } else if (TEXT_EXTS.has(entry.extension)) {
         const txt = await wfClient.readTextPreview(entry.path, 256 * 1024).catch(() => null);
         if (!cancelled && txt !== null) setTextContent(txt);
@@ -186,6 +199,15 @@ export const QuickLookModal: React.FC = () => {
                 <div className="flex items-center justify-center h-full">
                   <img src={imageUrl} alt={entry.name} className="max-h-[60vh] max-w-full rounded object-contain" />
                 </div>
+              ) : mediaUrl?.kind === 'video' ? (
+                <video src={mediaUrl.url} controls className="w-full max-h-[60vh] rounded" />
+              ) : mediaUrl?.kind === 'audio' ? (
+                <div className="flex flex-col items-center justify-center gap-4 py-10">
+                  <FileIcon entry={entry} size={64} />
+                  <audio src={mediaUrl.url} controls className="w-full max-w-md" />
+                </div>
+              ) : mediaUrl?.kind === 'pdf' ? (
+                <iframe src={mediaUrl.url} title={entry.name} className="w-full h-[60vh] border-0 rounded" />
               ) : textContent !== null ? (
                 <pre
                   className="text-xs whitespace-pre-wrap m-0 leading-relaxed"

@@ -1,9 +1,10 @@
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
 use winfinder_shared_types::{
-    JsonRpcError, JsonRpcRequest, JsonRpcResponse, JSONRPC_NOT_FOUND_CODE,
-    JSONRPC_NOT_SUPPORTED_CODE, JSONRPC_PROTOCOL_VERSION,
+    JsonRpcError, JsonRpcRequest, JsonRpcResponse, JSONRPC_NOT_FOUND_CODE, JSONRPC_PROTOCOL_VERSION,
 };
+#[cfg(not(windows))]
+use winfinder_shared_types::JSONRPC_NOT_SUPPORTED_CODE;
 
 #[cfg(windows)]
 mod win32_impl;
