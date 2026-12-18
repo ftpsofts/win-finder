@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./docs/assets/winfinder-banner.jpeg" alt="WinFinder by Fintech Point Software Solutions" width="100%" />
+<img src="./docs/assets/winfinder-banner.gif" alt="WinFinder by Fintech Point Software Solutions" width="100%" />
 
 <br />
 
