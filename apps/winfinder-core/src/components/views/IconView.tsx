@@ -5,6 +5,8 @@ import { useAppStore } from '../../stores/useAppStore';
 import { FileIcon } from '../FileIcon';
 import { InlineRenameInput } from '../InlineRenameInput';
 import { isFolderKind, isMediaFile } from '../../utils/format';
+import { isTauriRuntime } from '../../ipc/client';
+import { startPointerOsDrag, wasRecentOsDrag } from '../../hooks/useOsDrag';
 
 interface ViewProps {
   entries: FileEntry[];
@@ -144,8 +146,13 @@ export const IconView: React.FC<ViewProps> = ({ entries }) => {
                     key={entry.path}
                     role="option"
                     aria-selected={selected}
-                    draggable
+                    draggable={!isTauriRuntime()}
+                    data-wf-drop-dir={isFolder ? entry.path : undefined}
                     data-testid={`entry-${entry.name}`}
+                    onPointerDown={(e) => {
+                      const payload = selectedSet.has(entry.path) ? selectedPaths : [entry.path];
+                      startPointerOsDrag(e, payload);
+                    }}
                     onDragStart={(e) => {
                       const payload = selectedSet.has(entry.path) ? selectedPaths : [entry.path];
                       e.dataTransfer.setData('application/x-winfinder-paths', JSON.stringify(payload));
@@ -182,6 +189,7 @@ export const IconView: React.FC<ViewProps> = ({ entries }) => {
                     }}
                     onClick={(e) => {
                       e.stopPropagation();
+                      if (wasRecentOsDrag()) return;
                       if (e.ctrlKey || e.metaKey) {
                         const next = selected
                           ? selectedPaths.filter((p) => p !== entry.path)

@@ -337,6 +337,50 @@ fn wf_apply_vibrancy(app: AppHandle, preference: String) {
     }
 }
 
+#[tauri::command]
+async fn wf_start_os_drag(app: AppHandle, paths: Vec<String>) -> Result<bool, FsError> {
+    if paths.is_empty() {
+        return Ok(false);
+    }
+    #[cfg(windows)]
+    {
+        let valid_paths: Vec<PathBuf> = paths
+            .into_iter()
+            .map(PathBuf::from)
+            .filter(|p| p.exists())
+            .collect();
+        if valid_paths.is_empty() {
+            return Ok(false);
+        }
+        let Some(win) = app.get_webview_window("main") else {
+            return Err(FsError::io("drag", "Main window not available"));
+        };
+        let win_for_drag = win.clone();
+        let preview_bytes = include_bytes!("../icons/32x32.png").to_vec();
+        let _ = win.run_on_main_thread(move || {
+            let item = drag::DragItem::Files(valid_paths);
+            let image = drag::Image::Raw(preview_bytes);
+            let options = drag::Options {
+                skip_animatation_on_cancel_or_failure: false,
+                mode: drag::DragMode::Copy,
+            };
+            let _ = drag::start_drag(
+                &win_for_drag,
+                item,
+                image,
+                |_result, _cursor_pos| {},
+                options,
+            );
+        });
+        Ok(true)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (app, paths);
+        Err(FsError::not_supported("osDragOut"))
+    }
+}
+
 fn locate_sidecar_binary() -> PathBuf {
     let bin_name = if cfg!(windows) {
         "win32-shell-bridge.exe"
@@ -486,6 +530,7 @@ pub fn run() {
             wf_load_settings,
             wf_get_sidecar_status,
             wf_apply_vibrancy,
+            wf_start_os_drag,
         ])
         .run(tauri::generate_context!())
         .expect("error while running WinFinder");

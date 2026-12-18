@@ -5,6 +5,7 @@ import { useAppStore } from '../../stores/useAppStore';
 import { FileIcon } from '../FileIcon';
 import { formatBytes, formatDate, isFolderKind } from '../../utils/format';
 import { wfClient } from '../../ipc/client';
+import { startPointerOsDrag } from '../../hooks/useOsDrag';
 
 interface ColumnViewProps {
   entries: FileEntry[];
@@ -56,6 +57,7 @@ export const ColumnView: React.FC<ColumnViewProps> = ({ entries }) => {
                 <button
                   key={entry.path}
                   type="button"
+                  onPointerDown={(e) => startPointerOsDrag(e, [entry.path])}
                   onClick={() => {
                     setSelectedEntry(entry);
                     setSelection([entry.path], entry.path);

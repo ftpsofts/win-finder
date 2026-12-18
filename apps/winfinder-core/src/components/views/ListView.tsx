@@ -6,6 +6,8 @@ import { useAppStore } from '../../stores/useAppStore';
 import { FileIcon } from '../FileIcon';
 import { InlineRenameInput } from '../InlineRenameInput';
 import { formatBytes, formatDate, isFolderKind, isMediaFile } from '../../utils/format';
+import { isTauriRuntime } from '../../ipc/client';
+import { startPointerOsDrag, wasRecentOsDrag } from '../../hooks/useOsDrag';
 
 interface FlatRow {
   entry: FileEntry;
@@ -129,8 +131,13 @@ export const ListView: React.FC<ListViewProps> = ({ entries }) => {
                 key={entry.path}
                 role="row"
                 aria-selected={selected}
-                draggable
+                draggable={!isTauriRuntime()}
+                data-wf-drop-dir={isFolder ? entry.path : undefined}
                 data-testid={`entry-${entry.name}`}
+                onPointerDown={(e) => {
+                  const payload = selected ? selectedPaths : [entry.path];
+                  startPointerOsDrag(e, payload);
+                }}
                 onDragStart={(e) => {
                   const payload = selected ? selectedPaths : [entry.path];
                   e.dataTransfer.setData('application/x-winfinder-paths', JSON.stringify(payload));
@@ -150,6 +157,7 @@ export const ListView: React.FC<ListViewProps> = ({ entries }) => {
                 }}
                 onClick={(e) => {
                   e.stopPropagation();
+                  if (wasRecentOsDrag()) return;
                   if (e.ctrlKey || e.metaKey) {
                     const next = selected
                       ? selectedPaths.filter((p) => p !== entry.path)

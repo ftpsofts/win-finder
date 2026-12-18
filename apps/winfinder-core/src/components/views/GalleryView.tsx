@@ -5,6 +5,7 @@ import { useAppStore } from '../../stores/useAppStore';
 import { FileIcon } from '../FileIcon';
 import { formatBytes, formatDate, isFolderKind } from '../../utils/format';
 import { wfClient } from '../../ipc/client';
+import { startPointerOsDrag } from '../../hooks/useOsDrag';
 
 interface GalleryViewProps {
   entries: FileEntry[];
@@ -119,6 +120,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({ entries }) => {
               <button
                 key={vItem.key}
                 type="button"
+                onPointerDown={(e) => startPointerOsDrag(e, [entry.path])}
                 onClick={() => setSelection([entry.path], entry.path)}
                 onDoubleClick={() => {
                   if (isFolderKind(entry.kind)) void navigate(entry.path);

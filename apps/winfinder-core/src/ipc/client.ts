@@ -213,6 +213,11 @@ export const wfClient = {
     return invoke<void>('wf_apply_vibrancy', { preference });
   },
 
+  async startOsDrag(paths: string[]): Promise<boolean> {
+    if (!isTauriRuntime() || paths.length === 0) return false;
+    return invoke<boolean>('wf_start_os_drag', { paths });
+  },
+
   async onFsChanged(handler: (ev: FsChangeEvent) => void): Promise<() => void> {
     if (!isTauriRuntime()) return () => {};
     return listen<FsChangeEvent>('fs://changed', (e) => handler(e.payload));
