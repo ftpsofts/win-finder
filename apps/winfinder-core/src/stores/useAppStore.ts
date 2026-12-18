@@ -77,7 +77,6 @@ interface AppStoreState {
   themes: ThemeManifest[];
   activeTheme: ThemeManifest;
   plugins: LoadedPluginRecord[];
-  brokenPluginDemoActive: boolean;
 
   tabs: TabState[];
   activeTabId: string;
@@ -133,7 +132,6 @@ interface AppStoreState {
   setTagFilter: (tag: ColorTag | null) => void;
   loadSubfolderChildren: (path: string) => Promise<void>;
   toggleListExpand: (path: string) => Promise<void>;
-  loadSyntheticStressItems: (count: number) => void;
 
   // Selection & Rename
   setSelection: (paths: string[], anchor?: string | null) => void;
@@ -167,7 +165,6 @@ interface AppStoreState {
   toggleSidebar: () => void;
   setSidebarWidth: (w: number) => void;
   togglePluginEnabled: (pluginId: string) => void;
-  setBrokenPluginDemo: (active: boolean) => void;
 
   // Modals & Chrome
   openContextMenu: (x: number, y: number, entries: FileEntry[], isBackground: boolean) => void;
@@ -418,7 +415,6 @@ export const useAppStore = create<AppStoreState>((set, get) => {
     themes: THEMES,
     activeTheme: FALLBACK_THEME,
     plugins: [],
-    brokenPluginDemoActive: false,
 
     tabs: [initialTab],
     activeTabId: initialTab.id,
@@ -782,34 +778,6 @@ export const useAppStore = create<AppStoreState>((set, get) => {
       }));
     },
 
-    loadSyntheticStressItems(count) {
-      const base = getActiveTab(get()).path;
-      const synthetic: FileEntry[] = Array.from({ length: count }, (_, i) => ({
-        id: `${base}\\stress-item-${i}.txt`,
-        name: `stress-item-${String(i).padStart(5, '0')}.txt`,
-        path: `${base}\\stress-item-${i}.txt`,
-        parentPath: base,
-        kind: i % 20 === 0 ? 'directory' : 'file',
-        extension: i % 20 === 0 ? '' : 'txt',
-        sizeBytes: i % 20 === 0 ? 0 : (i * 137) % 1_048_576,
-        createdUnixMs: Date.UTC(2026, 5, 1),
-        modifiedUnixMs: Date.UTC(2026, 11, 18) - i * 1000,
-        accessedUnixMs: Date.UTC(2026, 11, 18),
-        attributes: {
-          hidden: false,
-          system: false,
-          readOnly: false,
-          archive: true,
-          compressed: false,
-          encrypted: false,
-          reparsePoint: false,
-        },
-        mimeHint: i % 20 === 0 ? 'inode/directory' : 'text/plain',
-        tags: [],
-      }));
-      set({ entries: synthetic, selectedPaths: [] });
-    },
-
     setSelection(paths, anchor) {
       set((s) => ({
         selectedPaths: paths,
@@ -1122,10 +1090,6 @@ export const useAppStore = create<AppStoreState>((set, get) => {
         persistSettings(settings);
         return { plugins, settings };
       });
-    },
-
-    setBrokenPluginDemo(active) {
-      set({ brokenPluginDemoActive: active });
     },
 
     openContextMenu(x, y, entries, isBackground) {

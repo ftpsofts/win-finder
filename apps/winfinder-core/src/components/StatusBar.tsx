@@ -27,7 +27,7 @@ export const StatusBar: React.FC = () => {
   return (
     <footer
       data-testid="status-bar"
-      className="wf-statusbar flex items-center justify-between px-3 text-[11px] shrink-0"
+      className="wf-statusbar flex items-center justify-between px-3.5 text-[12px] font-medium shrink-0 tabular-nums"
       style={{ color: 'var(--wf-text-secondary)' }}
     >
       <div className="flex items-center gap-3">
@@ -67,7 +67,7 @@ export const StatusBar: React.FC = () => {
         <button
           type="button"
           onClick={() => setKeymapPreset(keymapPreset === 'windows' ? 'macos' : 'windows')}
-          className="wf-hover-btn px-2 py-0.5 border-none cursor-pointer text-[10px] font-medium"
+          className="wf-hover-btn px-2.5 py-0.5 border-none cursor-pointer text-[11.5px] font-medium"
           style={{
             background: 'var(--wf-bg-hover)',
             color: 'var(--wf-text-primary)',

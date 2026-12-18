@@ -16,17 +16,11 @@ const TEXT_EXTS = new Set([
 const VIDEO_EXTS = new Set(['mp4', 'm4v', 'webm', 'mov']);
 const AUDIO_EXTS = new Set(['mp3', 'wav', 'ogg', 'flac']);
 
-function BrokenPluginRenderDemo(): React.ReactElement {
-  throw new Error('Simulated unhandled render exception in third-party plugin');
-}
-
 export const QuickLookModal: React.FC = () => {
   const entry = useAppStore((s) => s.quickLookEntry);
   const plugins = useAppStore((s) => s.plugins);
   const activeTheme = useAppStore((s) => s.activeTheme);
-  const brokenDemo = useAppStore((s) => s.brokenPluginDemoActive);
   const setQuickLookEntry = useAppStore((s) => s.setQuickLookEntry);
-  const setBrokenPluginDemo = useAppStore((s) => s.setBrokenPluginDemo);
 
   const [textContent, setTextContent] = useState<string | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -114,7 +108,7 @@ export const QuickLookModal: React.FC = () => {
             >
               <div className="flex items-center gap-2 min-w-0">
                 <FileIcon entry={entry} size={18} />
-                <span className="text-sm font-semibold truncate">{entry.name}</span>
+                <span className="wf-font-display text-[15px] font-semibold truncate">{entry.name}</span>
                 {pluginPreview && (
                   <span
                     className="text-[10px] px-1.5 py-0.5 font-medium"
@@ -156,14 +150,7 @@ export const QuickLookModal: React.FC = () => {
 
             {/* Body */}
             <div className="flex-1 overflow-auto p-5 min-h-[260px]">
-              {brokenDemo ? (
-                <PluginErrorBoundary
-                  pluginId="broken-demo-plugin"
-                  onDisable={() => setBrokenPluginDemo(false)}
-                >
-                  <BrokenPluginRenderDemo />
-                </PluginErrorBoundary>
-              ) : pluginPreview ? (
+              {pluginPreview ? (
                 <PluginErrorBoundary pluginId={pluginPreview.pluginId}>
                   {pluginPreview.descriptor.kind === 'kv' ? (
                     <div className="flex flex-col gap-3 text-xs">
@@ -210,8 +197,8 @@ export const QuickLookModal: React.FC = () => {
                 <iframe src={mediaUrl.url} title={entry.name} className="w-full h-[60vh] border-0 rounded" />
               ) : textContent !== null ? (
                 <pre
-                  className="text-xs whitespace-pre-wrap m-0 leading-relaxed"
-                  style={{ fontFamily: 'var(--wf-font-mono)', color: 'var(--wf-text-primary)' }}
+                  className="wf-font-mono text-[13px] whitespace-pre-wrap m-0 leading-relaxed"
+                  style={{ color: 'var(--wf-text-primary)' }}
                 >
                   {textContent}
                 </pre>

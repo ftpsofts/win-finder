@@ -73,7 +73,7 @@ export const Sidebar: React.FC = () => {
           {/* Favorites / Locations */}
           <section>
             <div
-              className="px-2 pb-1 text-[11px] font-semibold tracking-wide uppercase"
+              className="wf-font-display px-2.5 pb-1.5 text-[11.5px] font-semibold tracking-wider uppercase"
               style={{ color: 'var(--wf-text-muted)' }}
             >
               Favorites
@@ -89,7 +89,7 @@ export const Sidebar: React.FC = () => {
                     data-testid={`sidebar-${vf.id}`}
                     onClick={() => void navigate(vf.path)}
                     aria-selected={active}
-                    className="wf-focusable wf-hover-item flex items-center gap-2 px-2.5 py-1.5 text-left text-[13px] w-full border-none cursor-pointer"
+                    className="wf-focusable wf-hover-item flex items-center gap-2.5 px-2.5 py-1.5 text-left text-[13.5px] font-medium w-full border-none cursor-pointer"
                     style={itemStyle(active)}
                   >
                     <span style={{ color: active ? 'var(--wf-accent)' : 'var(--wf-icon-secondary)' }}>
@@ -105,7 +105,7 @@ export const Sidebar: React.FC = () => {
           {/* Volumes */}
           <section>
             <div
-              className="px-2 pb-1 text-[11px] font-semibold tracking-wide uppercase"
+              className="wf-font-display px-2.5 pb-1.5 text-[11.5px] font-semibold tracking-wider uppercase"
               style={{ color: 'var(--wf-text-muted)' }}
             >
               Locations
@@ -131,12 +131,12 @@ export const Sidebar: React.FC = () => {
                       <span style={{ color: active ? 'var(--wf-accent)' : 'var(--wf-icon-secondary)' }}>
                         {sidebarIcon(vol.kind === 'wsl' ? 'wsl' : 'drive')}
                       </span>
-                      <span className="truncate text-[12px] font-medium flex-1">{vol.name}</span>
+                      <span className="truncate text-[13px] font-medium flex-1">{vol.name}</span>
                     </div>
                     {vol.totalBytes > 0 && (
                       <div className="pl-6 w-full">
                         <div
-                          className="h-1 rounded-full overflow-hidden"
+                          className="h-1.5 rounded-full overflow-hidden"
                           style={{ background: 'var(--wf-border-subtle)' }}
                         >
                           <div
@@ -144,7 +144,7 @@ export const Sidebar: React.FC = () => {
                             style={{ width: `${usedPct}%`, background: 'var(--wf-accent)' }}
                           />
                         </div>
-                        <div className="text-[10px] mt-0.5" style={{ color: 'var(--wf-text-muted)' }}>
+                        <div className="text-[11.5px] mt-1 tabular-nums" style={{ color: 'var(--wf-text-muted)' }}>
                           {formatBytes(vol.freeBytes)} free of {formatBytes(vol.totalBytes)}
                         </div>
                       </div>
@@ -158,7 +158,7 @@ export const Sidebar: React.FC = () => {
           {/* Tags */}
           <section>
             <div
-              className="px-2 pb-1 text-[11px] font-semibold tracking-wide uppercase"
+              className="wf-font-display px-2.5 pb-1.5 text-[11.5px] font-semibold tracking-wider uppercase"
               style={{ color: 'var(--wf-text-muted)' }}
             >
               Tags
@@ -174,7 +174,7 @@ export const Sidebar: React.FC = () => {
                     data-testid={`sidebar-tag-${tag}`}
                     aria-pressed={active}
                     onClick={() => setTagFilter(active ? null : tag)}
-                    className="wf-focusable wf-hover-item flex items-center gap-2 px-2.5 py-1 text-left text-[12px] w-full border-none cursor-pointer capitalize"
+                    className="wf-focusable wf-hover-item flex items-center gap-2.5 px-2.5 py-1.5 text-left text-[13px] font-medium w-full border-none cursor-pointer capitalize"
                     style={itemStyle(active)}
                   >
                     <span

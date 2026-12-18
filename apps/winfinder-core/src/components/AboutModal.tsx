@@ -37,11 +37,11 @@ export const AboutModal: React.FC = () => {
     >
         <div className="flex items-start justify-between">
           <div>
-            <div className="text-lg font-bold tracking-tight">{REPO_METADATA.productName}</div>
-            <div className="text-xs" style={{ color: 'var(--wf-text-secondary)' }}>
+            <div className="wf-font-display text-xl font-bold tracking-tight">{REPO_METADATA.productName}</div>
+            <div className="text-[13px]" style={{ color: 'var(--wf-text-secondary)' }}>
               Version {REPO_METADATA.version} · {REPO_METADATA.license}
             </div>
-            <div className="text-xs mt-0.5 font-medium" style={{ color: 'var(--wf-accent)' }}>
+            <div className="text-[13px] mt-0.5 font-semibold" style={{ color: 'var(--wf-accent)' }}>
               © 2026 {REPO_METADATA.publisher}
             </div>
           </div>

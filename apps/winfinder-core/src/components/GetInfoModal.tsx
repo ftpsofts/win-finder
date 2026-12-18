@@ -38,8 +38,8 @@ export const GetInfoModal: React.FC = () => {
         <div className="flex items-center gap-3">
           <FileIcon entry={entry} size={36} />
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold truncate">{entry.name}</div>
-            <div className="text-xs" style={{ color: 'var(--wf-text-secondary)' }}>
+            <div className="wf-font-display text-[16px] font-semibold truncate">{entry.name}</div>
+            <div className="text-[13px] tabular-nums" style={{ color: 'var(--wf-text-secondary)' }}>
               {isFolderKind(entry.kind) ? 'Folder' : formatBytes(entry.sizeBytes)}
             </div>
           </div>

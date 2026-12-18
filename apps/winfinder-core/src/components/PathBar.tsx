@@ -31,7 +31,7 @@ export const PathBar: React.FC = () => {
   return (
     <div
       data-testid="path-bar"
-      className="wf-pathbar flex items-center gap-1 px-3 text-xs shrink-0 overflow-x-auto"
+      className="wf-pathbar flex items-center gap-1 px-3 text-[13px] font-medium shrink-0 overflow-x-auto"
       onDoubleClick={() => setEditing(true)}
     >
       {editing ? (

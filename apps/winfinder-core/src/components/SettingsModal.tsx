@@ -10,7 +10,6 @@ export const SettingsModal: React.FC = () => {
   const themes = useAppStore((s) => s.themes);
   const activeTheme = useAppStore((s) => s.activeTheme);
   const plugins = useAppStore((s) => s.plugins);
-  const brokenDemo = useAppStore((s) => s.brokenPluginDemoActive);
 
   const switchTheme = useAppStore((s) => s.switchTheme);
   const setColorMode = useAppStore((s) => s.setColorMode);
@@ -18,8 +17,6 @@ export const SettingsModal: React.FC = () => {
   const toggleHiddenFiles = useAppStore((s) => s.toggleHiddenFiles);
   const setIconSize = useAppStore((s) => s.setIconSize);
   const togglePluginEnabled = useAppStore((s) => s.togglePluginEnabled);
-  const setBrokenPluginDemo = useAppStore((s) => s.setBrokenPluginDemo);
-  const loadSyntheticStressItems = useAppStore((s) => s.loadSyntheticStressItems);
 
   return (
     <MotionModal
@@ -30,7 +27,7 @@ export const SettingsModal: React.FC = () => {
       className="wf-glass-panel w-full max-w-lg p-5 flex flex-col gap-4 max-h-[82vh] overflow-y-auto"
     >
         <div className="flex items-center justify-between">
-          <div className="text-sm font-semibold">Settings, Themes &amp; Plugins</div>
+          <div className="wf-font-display text-[16px] font-semibold">Settings, Themes &amp; Plugins</div>
           <button type="button" onClick={() => setOpen(false)} className="border-none bg-transparent cursor-pointer" style={{ color: 'var(--wf-icon-secondary)' }}>
             <X size={16} />
           </button>
@@ -170,38 +167,6 @@ export const SettingsModal: React.FC = () => {
               </div>
             ))
           )}
-        </section>
-
-        {/* Verification Tools */}
-        <section className="flex items-center justify-between gap-2 pt-2 text-xs" style={{ borderTop: '1px solid var(--wf-border-subtle)' }}>
-          <button
-            type="button"
-            onClick={() => {
-              loadSyntheticStressItems(50_000);
-              setOpen(false);
-            }}
-            className="px-2.5 py-1.5 border-none cursor-pointer"
-            style={{
-              background: 'var(--wf-bg-hover)',
-              color: 'var(--wf-text-primary)',
-              borderRadius: 'var(--wf-radius-control)',
-            }}
-          >
-            Load 50,000 Test Items
-          </button>
-          <button
-            type="button"
-            data-testid="toggle-broken-plugin-demo"
-            onClick={() => setBrokenPluginDemo(!brokenDemo)}
-            className="px-2.5 py-1.5 border-none cursor-pointer"
-            style={{
-              background: brokenDemo ? 'var(--wf-danger)' : 'var(--wf-bg-hover)',
-              color: brokenDemo ? '#FFFFFF' : 'var(--wf-text-primary)',
-              borderRadius: 'var(--wf-radius-control)',
-            }}
-          >
-            {brokenDemo ? 'Disable Broken Plugin Demo' : 'Simulate Broken Plugin'}
-          </button>
         </section>
     </MotionModal>
   );

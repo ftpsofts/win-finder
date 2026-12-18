@@ -16,8 +16,34 @@ body,
   color: var(--wf-text-primary);
   font-family: var(--wf-font-sans);
   font-size: var(--wf-font-size-md);
+  line-height: 1.4;
+  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   user-select: none;
+}
+
+html[data-wf-mode="dark"] {
+  color-scheme: dark;
+}
+
+html[data-wf-mode="light"] {
+  color-scheme: light;
+}
+
+select option,
+select optgroup {
+  background-color: var(--wf-bg-elevated);
+  color: var(--wf-text-primary);
+}
+
+.wf-font-display {
+  font-family: var(--wf-font-display, var(--wf-font-sans));
+  letter-spacing: -0.015em;
+}
+
+.wf-font-mono {
+  font-family: var(--wf-font-mono);
 }
 
 .wf-window-shell {

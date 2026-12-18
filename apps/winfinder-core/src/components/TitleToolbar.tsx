@@ -113,7 +113,7 @@ export const TitleToolbar: React.FC = () => {
       </div>
 
       <div
-        className="text-sm font-semibold truncate min-w-0 flex-1 px-1"
+        className="wf-font-display text-[16px] font-semibold truncate min-w-0 flex-1 px-1.5"
         data-tauri-drag-region
         style={{ color: 'var(--wf-text-primary)' }}
       >
@@ -175,7 +175,7 @@ export const TitleToolbar: React.FC = () => {
           aria-label="Sort by"
           value={tab.sortField}
           onChange={(e) => setSort(e.target.value as SortField)}
-          className="text-xs px-1.5 py-1 wf-focusable"
+          className="text-[13px] font-medium px-2 py-1 wf-focusable"
           style={{
             background: 'var(--wf-bg-hover)',
             color: 'var(--wf-text-primary)',
@@ -262,7 +262,7 @@ export const TitleToolbar: React.FC = () => {
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search"
           aria-label="Search folder"
-          className="bg-transparent border-none outline-none text-xs w-full"
+          className="bg-transparent border-none outline-none text-[13px] w-full"
           style={{ color: 'var(--wf-text-primary)' }}
         />
       </div>

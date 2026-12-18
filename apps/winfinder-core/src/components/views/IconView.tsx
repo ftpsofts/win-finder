@@ -39,8 +39,8 @@ export const IconView: React.FC<ViewProps> = ({ entries }) => {
     return () => obs.disconnect();
   }, []);
 
-  const cellWidth = Math.max(96, iconSize + 36);
-  const cellHeight = iconSize + 44;
+  const cellWidth = Math.max(108, iconSize + 44);
+  const cellHeight = iconSize + 54;
   const cols = Math.max(1, Math.floor((containerWidth - 24) / cellWidth));
   const rowCount = Math.ceil(entries.length / cols);
 
@@ -236,7 +236,7 @@ export const IconView: React.FC<ViewProps> = ({ entries }) => {
                           />
                         ))}
                         <span
-                          className="text-xs text-center line-clamp-2 break-all"
+                          className="text-[13px] font-medium leading-snug text-center line-clamp-2 break-all"
                           style={{ color: 'var(--wf-text-primary)' }}
                         >
                           {entry.name}

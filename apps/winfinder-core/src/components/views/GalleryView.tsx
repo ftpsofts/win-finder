@@ -71,8 +71,8 @@ export const GalleryView: React.FC<GalleryViewProps> = ({ entries }) => {
                 <FileIcon entry={active} size={112} />
               )}
             </div>
-            <div className="w-60 shrink-0 flex flex-col gap-2 text-xs">
-              <div className="text-base font-semibold break-all">{active.name}</div>
+            <div className="w-64 shrink-0 flex flex-col gap-2 text-[13px]">
+              <div className="wf-font-display text-[17px] font-semibold break-all">{active.name}</div>
               <div style={{ color: 'var(--wf-text-secondary)' }}>
                 {isFolderKind(active.kind) ? 'Folder' : formatBytes(active.sizeBytes)}
               </div>
@@ -134,7 +134,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({ entries }) => {
                 }}
               >
                 <FileIcon entry={entry} size={32} />
-                <span className="text-[10px] truncate w-full text-center" style={{ color: 'var(--wf-text-primary)' }}>
+                <span className="text-[11.5px] font-medium truncate w-full text-center" style={{ color: 'var(--wf-text-primary)' }}>
                   {entry.name}
                 </span>
               </button>

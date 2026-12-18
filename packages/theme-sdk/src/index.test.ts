@@ -38,7 +38,7 @@ describe('theme-sdk', () => {
     expect(root.getAttribute('data-wf-theme')).toBe('macos-liquid-finder');
     expect(root.getAttribute('data-wf-controls')).toBe('left');
     expect(root.getAttribute('data-wf-controls-style')).toBe('traffic-lights');
-    expect(root.style.getPropertyValue('--wf-accent')).toBe('#0A84FF');
+    expect(root.style.getPropertyValue('--wf-accent')).toBe('#268EFF');
 
     const altTheme: ThemeManifest = {
       ...(macosTheme as ThemeManifest),

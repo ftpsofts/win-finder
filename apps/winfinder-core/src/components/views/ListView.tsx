@@ -53,7 +53,7 @@ export const ListView: React.FC<ListViewProps> = ({ entries }) => {
   const rowVirtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => 30,
+    estimateSize: () => 36,
     overscan: 12,
   });
 
@@ -63,7 +63,7 @@ export const ListView: React.FC<ListViewProps> = ({ entries }) => {
       <button
         type="button"
         onClick={() => setSort(field)}
-        className={`flex items-center gap-1 border-none bg-transparent cursor-pointer text-[11px] font-medium p-0 ${alignRight ? 'justify-end w-full' : ''}`}
+        className={`wf-font-display flex items-center gap-1 border-none bg-transparent cursor-pointer text-[12px] font-semibold p-0 ${alignRight ? 'justify-end w-full' : ''}`}
         style={{ color: active ? 'var(--wf-text-primary)' : 'var(--wf-text-secondary)' }}
       >
         <span>{label}</span>
@@ -77,7 +77,7 @@ export const ListView: React.FC<ListViewProps> = ({ entries }) => {
     <div className="flex flex-col flex-1 min-h-0" data-testid="list-view">
       {/* Column Header */}
       <div
-        className="grid grid-cols-[minmax(220px,1fr)_165px_95px_95px_90px] gap-2 px-3 py-1.5 shrink-0"
+        className="grid grid-cols-[minmax(220px,1fr)_185px_100px_105px_95px] gap-2.5 px-3.5 py-2 shrink-0"
         style={{
           borderBottom: '1px solid var(--wf-border-subtle)',
           background: 'var(--wf-bg-surface)',
@@ -87,7 +87,7 @@ export const ListView: React.FC<ListViewProps> = ({ entries }) => {
         <div>{sortHeader('modified', 'Date Modified')}</div>
         <div>{sortHeader('size', 'Size', true)}</div>
         <div>{sortHeader('kind', 'Kind')}</div>
-        <div className="text-[11px] font-medium text-right" style={{ color: 'var(--wf-text-secondary)' }}>
+        <div className="wf-font-display text-[12px] font-semibold text-right" style={{ color: 'var(--wf-text-secondary)' }}>
           Attrs
         </div>
       </div>
@@ -175,7 +175,7 @@ export const ListView: React.FC<ListViewProps> = ({ entries }) => {
                   if (!selected) setSelection([entry.path], entry.path);
                   openContextMenu(e.clientX, e.clientY, group, false);
                 }}
-                className={`wf-hover-item ${vRow.index % 2 === 1 ? 'wf-hover-row-alt' : ''} grid grid-cols-[minmax(220px,1fr)_165px_95px_95px_90px] gap-2 items-center px-3 absolute left-0 right-0 text-xs`}
+                className={`wf-hover-item ${vRow.index % 2 === 1 ? 'wf-hover-row-alt' : ''} grid grid-cols-[minmax(220px,1fr)_185px_100px_105px_95px] gap-2.5 items-center px-3.5 absolute left-0 right-0 text-[13.5px]`}
                 style={{
                   top: vRow.start,
                   height: vRow.size,
@@ -211,11 +211,11 @@ export const ListView: React.FC<ListViewProps> = ({ entries }) => {
                   ) : (
                     <span className="w-[13px] shrink-0" />
                   )}
-                  <FileIcon entry={entry} size={16} />
+                  <FileIcon entry={entry} size={18} />
                   {isRenaming ? (
                     <InlineRenameInput entry={entry} />
                   ) : (
-                    <span className="truncate flex-1" style={{ color: 'var(--wf-text-primary)' }}>
+                    <span className="truncate flex-1 font-medium" style={{ color: 'var(--wf-text-primary)' }}>
                       {entry.name}
                     </span>
                   )}
@@ -224,7 +224,7 @@ export const ListView: React.FC<ListViewProps> = ({ entries }) => {
                       {entry.tags.map((t) => (
                         <span
                           key={t}
-                          className="w-2 h-2 rounded-full"
+                          className="w-2.5 h-2.5 rounded-full"
                           style={{ background: `var(--wf-tag-${t})` }}
                         />
                       ))}
@@ -232,17 +232,17 @@ export const ListView: React.FC<ListViewProps> = ({ entries }) => {
                   )}
                 </div>
 
-                <div className="truncate" style={{ color: 'var(--wf-text-secondary)' }}>
+                <div className="truncate text-[13px] tabular-nums" style={{ color: 'var(--wf-text-secondary)' }}>
                   {formatDate(entry.modifiedUnixMs)}
                 </div>
-                <div className="text-right tabular-nums" style={{ color: 'var(--wf-text-secondary)' }}>
+                <div className="text-right text-[13px] tabular-nums" style={{ color: 'var(--wf-text-secondary)' }}>
                   {isFolder ? '—' : formatBytes(entry.sizeBytes)}
                 </div>
-                <div className="truncate capitalize" style={{ color: 'var(--wf-text-secondary)' }}>
+                <div className="truncate text-[13px] capitalize" style={{ color: 'var(--wf-text-secondary)' }}>
                   {isFolder ? 'Folder' : entry.extension ? `${entry.extension.toUpperCase()} File` : 'File'}
                 </div>
                 <div
-                  className="text-right font-mono text-[10px]"
+                  className="wf-font-mono text-right text-[11.5px] font-medium"
                   style={{ color: 'var(--wf-text-muted)' }}
                 >
                   {attrs || entry.attributes.posixMode || '—'}

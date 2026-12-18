@@ -54,7 +54,7 @@ export const ContextMenu: React.FC = () => {
         close();
         onClick();
       }}
-      className="w-full text-left px-3 py-1.5 text-xs border-none bg-transparent cursor-pointer rounded hover:opacity-100 disabled:opacity-40 transition-colors"
+      className="w-full text-left px-3 py-1.5 text-[13px] font-medium border-none bg-transparent cursor-pointer rounded hover:opacity-100 disabled:opacity-40 transition-colors"
       style={{
         color: danger ? 'var(--wf-danger)' : 'var(--wf-text-primary)',
         borderRadius: 'calc(var(--wf-radius-item) - 2px)',

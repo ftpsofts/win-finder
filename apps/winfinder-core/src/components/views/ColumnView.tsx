@@ -67,7 +67,7 @@ export const ColumnView: React.FC<ColumnViewProps> = ({ entries }) => {
                     }
                   }}
                   aria-selected={isSelected}
-                  className="wf-hover-item flex items-center gap-2 px-2 py-1.5 text-left text-xs border-none cursor-pointer w-full"
+                  className="wf-hover-item flex items-center gap-2 px-2.5 py-1.5 text-left text-[13px] font-medium border-none cursor-pointer w-full"
                   style={{
                     background: isSelected ? 'var(--wf-bg-selection)' : 'transparent',
                     color: 'var(--wf-text-primary)',
@@ -91,8 +91,8 @@ export const ColumnView: React.FC<ColumnViewProps> = ({ entries }) => {
             <div className="py-4">
               <FileIcon entry={selectedEntry} size={72} />
             </div>
-            <div className="text-sm font-semibold text-center break-all">{selectedEntry.name}</div>
-            <div className="text-xs" style={{ color: 'var(--wf-text-secondary)' }}>
+            <div className="wf-font-display text-[16px] font-semibold text-center break-all">{selectedEntry.name}</div>
+            <div className="text-[13px] tabular-nums" style={{ color: 'var(--wf-text-secondary)' }}>
               {isFolderKind(selectedEntry.kind) ? 'Folder' : formatBytes(selectedEntry.sizeBytes)}
             </div>
             <div

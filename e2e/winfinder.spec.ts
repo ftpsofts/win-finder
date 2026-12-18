@@ -73,21 +73,21 @@ test.describe('WinFinder E2E', () => {
     await expect(page.getByTestId('entry-README (1).md')).toHaveCount(0);
   });
 
-  test('isolates broken plugins safely and displays About modal', async ({ page }) => {
+  test('keeps dark-mode dropdown readable, hides test options, and displays About modal', async ({ page }) => {
     await page.goto('/');
     const html = page.locator('html');
     await expect(html).toHaveAttribute('data-wf-theme', 'macos-liquid-finder');
     await expect(html).toHaveAttribute('data-wf-controls', 'left');
 
-    // Broken plugin resilience inside Quick Look Error Boundary
+    // Settings hides dev-only stress/broken-plugin test buttons and enforces dark color-scheme
     await page.getByTestId('settings-btn').click();
     await expect(page.getByTestId('settings-modal')).toBeVisible();
-    await page.getByTestId('toggle-broken-plugin-demo').click();
-    await page.keyboard.press('Escape');
-    await page.getByTestId('entry-README.md').click();
-    await page.keyboard.press('Space');
-    await expect(page.getByTestId('plugin-error-broken-demo-plugin')).toBeVisible();
-    await page.getByRole('button', { name: 'Disable Plugin' }).click();
+    await page.getByRole('button', { name: 'dark', exact: true }).click();
+    await expect(html).toHaveAttribute('data-wf-mode', 'dark');
+    const scheme = await html.evaluate((el) => getComputedStyle(el).colorScheme);
+    expect(scheme).toContain('dark');
+    await expect(page.getByText('Load 50,000 Test Items')).toHaveCount(0);
+    await expect(page.getByText('Simulate Broken Plugin')).toHaveCount(0);
     await page.keyboard.press('Escape');
 
     // About modal

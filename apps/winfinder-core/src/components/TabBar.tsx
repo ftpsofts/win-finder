@@ -49,7 +49,7 @@ export const TabBar: React.FC = () => {
                 setDragTabId(null);
               }}
               onClick={() => selectTab(tab.id)}
-              className={`group wf-hover-tab flex items-center gap-2 px-3 py-1 text-xs cursor-pointer flex-1 min-w-[110px] max-w-[260px] justify-center relative z-10 ${active ? 'font-semibold' : ''}`}
+              className={`group wf-hover-tab flex items-center gap-2 px-3 py-1.5 text-[13px] cursor-pointer flex-1 min-w-[120px] max-w-[260px] justify-center relative z-10 ${active ? 'font-semibold' : 'font-medium'}`}
               style={{
                 color: active ? 'var(--wf-text-primary)' : 'var(--wf-text-secondary)',
                 borderRadius: 'var(--wf-radius-pill)',
