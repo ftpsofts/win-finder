@@ -128,7 +128,7 @@ export class InMemoryTestBridge {
 
     this.put({
       entry: makeEntry(`${home}\\README.md`, 'file', 2148, { tags: ['blue'] }),
-      textContent: `# WinFinder\n\nProduction-grade Windows File Manager by **Fintech Point Software Solutions**.\n\n- Swappable Theme SDK (\`macos-liquid-finder\` / \`minimal-test-theme\`)\n- Decoupled \`win32-shell-bridge\` sidecar plugin\n- 60–120fps virtualized views\n`,
+      textContent: `# WinFinder\n\nProduction-grade Windows File Manager by **Fintech Point Software Solutions**.\n\n- Swappable Theme SDK (\`macos-liquid-finder\`)\n- Decoupled \`win32-shell-bridge\` sidecar plugin\n- 60–120fps virtualized views\n`,
     });
     this.put({
       entry: makeEntry(`${home}\\architecture.json`, 'file', 1024, { tags: ['green'] }),
@@ -143,10 +143,6 @@ export class InMemoryTestBridge {
         null,
         2,
       ),
-    });
-    this.put({
-      entry: makeEntry(`${home}\\sample.wfnote`, 'file', 420, { ext: 'wfnote', tags: ['purple'] }),
-      textContent: 'Hello from a custom .wfnote file!\nRendered by plugins/sample-hello-plugin in Quick Look.',
     });
     this.put({
       entry: makeEntry(`${home}\\liquid-glass.svg`, 'file', 48920, { ext: 'svg' }),
@@ -200,7 +196,7 @@ export class InMemoryTestBridge {
 
   getSystemInfo(): SystemInfo {
     return {
-      appVersion: '0.1.0',
+      appVersion: '0.1.1',
       tauriVersion: '2.x (test-bridge)',
       platformTier: 'win11',
       osName: 'windows',

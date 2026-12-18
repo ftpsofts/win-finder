@@ -14,6 +14,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({ entries }) => {
   const selectedPaths = useAppStore((s) => s.selectedPaths);
   const setSelection = useAppStore((s) => s.setSelection);
   const navigate = useAppStore((s) => s.navigate);
+  const setQuickLookEntry = useAppStore((s) => s.setQuickLookEntry);
   const filmstripRef = useRef<HTMLDivElement>(null);
 
   const active = entries.find((e) => selectedPaths.includes(e.path)) ?? entries[0] ?? null;
@@ -48,7 +49,9 @@ export const GalleryView: React.FC<GalleryViewProps> = ({ entries }) => {
         {active ? (
           <>
             <div
-              className="flex-1 h-full flex items-center justify-center p-4 overflow-auto"
+              onClick={() => setQuickLookEntry(active)}
+              title="Click to open Quick Look"
+              className="flex-1 h-full flex items-center justify-center p-4 overflow-auto cursor-pointer"
               style={{
                 background: 'var(--wf-bg-surface)',
                 border: '1px solid var(--wf-border-subtle)',
@@ -120,7 +123,8 @@ export const GalleryView: React.FC<GalleryViewProps> = ({ entries }) => {
                 onDoubleClick={() => {
                   if (isFolderKind(entry.kind)) void navigate(entry.path);
                 }}
-                className="absolute top-0 bottom-0 flex flex-col items-center justify-center gap-1 p-1.5 border-none cursor-pointer"
+                aria-selected={isActive}
+                className="wf-hover-card absolute top-0 bottom-0 flex flex-col items-center justify-center gap-1 p-1.5 border-none cursor-pointer"
                 style={{
                   left: vItem.start,
                   width: 76,

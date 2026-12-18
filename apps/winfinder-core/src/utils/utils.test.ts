@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FileEntry } from '@winfinder/shared-types';
 import {
   computeBatchRename,
+  isMediaFile,
   nextKeepBothName,
   renameSelectionRange,
   sortEntries,
@@ -84,6 +85,19 @@ describe('format & keymap utilities', () => {
     expect(sorted.length).toBe(50_000);
     expect(sorted[0]!.kind).toBe('directory');
     expect(sorted[sorted.length - 1]!.kind).toBe('file');
+  });
+
+  it('detects media files for 1-click Quick Look', () => {
+    const img = { ...makeFakeEntry(1), extension: 'png', kind: 'file' as const, mimeHint: 'image/png' };
+    const vid = { ...makeFakeEntry(2), extension: 'mp4', kind: 'file' as const, mimeHint: 'video/mp4' };
+    const aud = { ...makeFakeEntry(3), extension: 'flac', kind: 'file' as const, mimeHint: 'audio/flac' };
+    const txt = { ...makeFakeEntry(4), extension: 'txt', kind: 'file' as const, mimeHint: 'text/plain' };
+    const dir = { ...makeFakeEntry(5), extension: '', kind: 'directory' as const, mimeHint: 'inode/directory' };
+    expect(isMediaFile(img)).toBe(true);
+    expect(isMediaFile(vid)).toBe(true);
+    expect(isMediaFile(aud)).toBe(true);
+    expect(isMediaFile(txt)).toBe(false);
+    expect(isMediaFile(dir)).toBe(false);
   });
 
   it('matches Windows-native vs macOS keymap presets and yields to text inputs', () => {

@@ -66,7 +66,8 @@ export const ColumnView: React.FC<ColumnViewProps> = ({ entries }) => {
                       setChain(chain.slice(0, colIdx + 1));
                     }
                   }}
-                  className="flex items-center gap-2 px-2 py-1.5 text-left text-xs border-none cursor-pointer w-full"
+                  aria-selected={isSelected}
+                  className="wf-hover-item flex items-center gap-2 px-2 py-1.5 text-left text-xs border-none cursor-pointer w-full"
                   style={{
                     background: isSelected ? 'var(--wf-bg-selection)' : 'transparent',
                     color: 'var(--wf-text-primary)',

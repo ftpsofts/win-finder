@@ -4,7 +4,7 @@ import type { FileEntry } from '@winfinder/shared-types';
 import { useAppStore } from '../../stores/useAppStore';
 import { FileIcon } from '../FileIcon';
 import { InlineRenameInput } from '../InlineRenameInput';
-import { isFolderKind } from '../../utils/format';
+import { isFolderKind, isMediaFile } from '../../utils/format';
 
 interface ViewProps {
   entries: FileEntry[];
@@ -19,6 +19,7 @@ export const IconView: React.FC<ViewProps> = ({ entries }) => {
   const navigate = useAppStore((s) => s.navigate);
   const openContextMenu = useAppStore((s) => s.openContextMenu);
   const moveEntriesToFolder = useAppStore((s) => s.moveEntriesToFolder);
+  const setQuickLookEntry = useAppStore((s) => s.setQuickLookEntry);
 
   const parentRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(900);
@@ -188,6 +189,9 @@ export const IconView: React.FC<ViewProps> = ({ entries }) => {
                         setSelection(next, entry.path);
                       } else {
                         setSelection([entry.path], entry.path);
+                        if (isMediaFile(entry)) {
+                          setQuickLookEntry(entry);
+                        }
                       }
                     }}
                     onDoubleClick={(e) => {
@@ -203,7 +207,7 @@ export const IconView: React.FC<ViewProps> = ({ entries }) => {
                       if (!selected) setSelection([entry.path], entry.path);
                       openContextMenu(e.clientX, e.clientY, group, false);
                     }}
-                    className="flex flex-col items-center justify-start gap-1.5 p-2 cursor-default select-none transition-colors"
+                    className="wf-hover-card flex flex-col items-center justify-start gap-1.5 p-2 cursor-default select-none"
                     style={{
                       borderRadius: 'var(--wf-radius-item)',
                       opacity: entry.attributes.hidden ? 0.65 : 1,
@@ -215,7 +219,7 @@ export const IconView: React.FC<ViewProps> = ({ entries }) => {
                     }}
                   >
                     <div
-                      className="flex items-center justify-center"
+                      className="wf-card-icon flex items-center justify-center"
                       style={{ height: Math.max(40, iconSize - 24) }}
                     >
                       <FileIcon entry={entry} size={Math.max(36, Math.round(iconSize * 0.56))} />

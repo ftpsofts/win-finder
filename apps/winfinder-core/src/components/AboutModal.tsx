@@ -2,6 +2,7 @@ import React from 'react';
 import { Copy, ExternalLink, Heart, X } from 'lucide-react';
 import { REPO_METADATA } from '@winfinder/shared-types';
 import { useAppStore } from '../stores/useAppStore';
+import { MotionModal } from './MotionModal';
 
 export const AboutModal: React.FC = () => {
   const open = useAppStore((s) => s.aboutOpen);
@@ -10,8 +11,6 @@ export const AboutModal: React.FC = () => {
   const activeTheme = useAppStore((s) => s.activeTheme);
   const plugins = useAppStore((s) => s.plugins);
   const pushToast = useAppStore((s) => s.pushToast);
-
-  if (!open) return null;
 
   const diagnostics = [
     `App: ${REPO_METADATA.productName} v${REPO_METADATA.version}`,
@@ -29,15 +28,13 @@ export const AboutModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.34)' }} onClick={() => setOpen(false)}>
-      <div
-        role="dialog"
-        aria-label="About WinFinder"
-        data-testid="about-modal"
-        onClick={(e) => e.stopPropagation()}
-        className="wf-glass-panel w-full max-w-md p-6 flex flex-col gap-4"
-        style={{ boxShadow: 'var(--wf-shadow-modal)' }}
-      >
+    <MotionModal
+      open={open}
+      onClose={() => setOpen(false)}
+      ariaLabel="About WinFinder"
+      testId="about-modal"
+      className="wf-glass-panel w-full max-w-md p-6 flex flex-col gap-4"
+    >
         <div className="flex items-start justify-between">
           <div>
             <div className="text-lg font-bold tracking-tight">{REPO_METADATA.productName}</div>
@@ -127,7 +124,6 @@ export const AboutModal: React.FC = () => {
             <Heart size={12} /> Sponsor
           </a>
         </div>
-      </div>
-    </div>
+    </MotionModal>
   );
 };

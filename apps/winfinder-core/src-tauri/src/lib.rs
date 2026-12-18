@@ -56,12 +56,16 @@ async fn wf_read_dir(
     options: ReadDirOptions,
 ) -> Result<DirListing, FsError> {
     let cancel = state.coordinator.begin(&options.tab_id, options.request_id);
-    let _ = state.watcher.watch(&path);
+    let watcher = state.watcher.clone();
+    let watch_path = path.clone();
     let res = state
         .provider
         .read_dir(&path, options.clone(), cancel)
         .await;
     state.coordinator.finish(&options.tab_id, options.request_id);
+    tokio::task::spawn_blocking(move || {
+        let _ = watcher.watch(&watch_path);
+    });
 
     let mut listing = res?;
     let meta = state.persistence.get_metadata();

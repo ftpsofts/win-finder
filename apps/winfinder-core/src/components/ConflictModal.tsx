@@ -2,23 +2,22 @@ import React, { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { useAppStore } from '../stores/useAppStore';
 import { formatBytes, formatDate } from '../utils/format';
+import { MotionModal } from './MotionModal';
 
 export const ConflictModal: React.FC = () => {
   const conflict = useAppStore((s) => s.conflicts[0] ?? null);
   const resolveConflict = useAppStore((s) => s.resolveConflict);
   const [applyToAll, setApplyToAll] = useState(false);
 
-  if (!conflict) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.34)' }}>
-      <div
-        role="dialog"
-        aria-label="File conflict"
-        data-testid="conflict-modal"
-        className="wf-glass-panel w-full max-w-md p-5 flex flex-col gap-4"
-        style={{ boxShadow: 'var(--wf-shadow-modal)' }}
-      >
+    <MotionModal
+      open={conflict !== null}
+      ariaLabel="File conflict"
+      testId="conflict-modal"
+      className="wf-glass-panel w-full max-w-md p-5 flex flex-col gap-4"
+    >
+      {conflict && (
+        <>
         <div className="flex items-start gap-3">
           <AlertCircle size={22} style={{ color: 'var(--wf-warning)' }} className="shrink-0 mt-0.5" />
           <div>
@@ -80,7 +79,8 @@ export const ConflictModal: React.FC = () => {
             Replace
           </button>
         </div>
-      </div>
-    </div>
+        </>
+      )}
+    </MotionModal>
   );
 };

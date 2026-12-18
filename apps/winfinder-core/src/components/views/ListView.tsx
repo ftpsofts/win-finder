@@ -5,7 +5,7 @@ import type { FileEntry, SortField } from '@winfinder/shared-types';
 import { useAppStore } from '../../stores/useAppStore';
 import { FileIcon } from '../FileIcon';
 import { InlineRenameInput } from '../InlineRenameInput';
-import { formatBytes, formatDate, isFolderKind } from '../../utils/format';
+import { formatBytes, formatDate, isFolderKind, isMediaFile } from '../../utils/format';
 
 interface FlatRow {
   entry: FileEntry;
@@ -29,6 +29,7 @@ export const ListView: React.FC<ListViewProps> = ({ entries }) => {
   const toggleListExpand = useAppStore((s) => s.toggleListExpand);
   const openContextMenu = useAppStore((s) => s.openContextMenu);
   const moveEntriesToFolder = useAppStore((s) => s.moveEntriesToFolder);
+  const setQuickLookEntry = useAppStore((s) => s.setQuickLookEntry);
 
   const parentRef = useRef<HTMLDivElement>(null);
   const selectedSet = useMemo(() => new Set(selectedPaths), [selectedPaths]);
@@ -156,6 +157,9 @@ export const ListView: React.FC<ListViewProps> = ({ entries }) => {
                     setSelection(next, entry.path);
                   } else {
                     setSelection([entry.path], entry.path);
+                    if (isMediaFile(entry)) {
+                      setQuickLookEntry(entry);
+                    }
                   }
                 }}
                 onDoubleClick={(e) => {
@@ -171,7 +175,7 @@ export const ListView: React.FC<ListViewProps> = ({ entries }) => {
                   if (!selected) setSelection([entry.path], entry.path);
                   openContextMenu(e.clientX, e.clientY, group, false);
                 }}
-                className="grid grid-cols-[minmax(220px,1fr)_165px_95px_95px_90px] gap-2 items-center px-3 absolute left-0 right-0 text-xs transition-colors"
+                className={`wf-hover-item ${vRow.index % 2 === 1 ? 'wf-hover-row-alt' : ''} grid grid-cols-[minmax(220px,1fr)_165px_95px_95px_90px] gap-2 items-center px-3 absolute left-0 right-0 text-xs`}
                 style={{
                   top: vRow.start,
                   height: vRow.size,

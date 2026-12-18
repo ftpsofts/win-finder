@@ -220,11 +220,12 @@ export const useAppStore = create<AppStoreState>((set, get) => {
     settings: AppSettings,
     focused: boolean,
     maximized: boolean,
+    syncVibrancy = false,
   ) => {
     const tier = get().systemInfo?.platformTier ?? 'win11';
     const mode = resolveColorMode(settings.colorMode, theme);
     applyActiveTheme(theme, mode, tier, focused, maximized);
-    if (theme.layout.vibrancyPreference) {
+    if (syncVibrancy && theme.layout.vibrancyPreference) {
       void wfClient.applyVibrancy(theme.layout.vibrancyPreference);
     }
   };
@@ -496,7 +497,7 @@ export const useAppStore = create<AppStoreState>((set, get) => {
         activeTabId: firstTab.id,
       });
 
-      applyThemeNow(theme, mergedSettings, true, false);
+      applyThemeNow(theme, mergedSettings, true, false, true);
       await get().navigate(startPath, firstTab.id);
 
       if (!unlistenFs) {
@@ -1038,9 +1039,14 @@ export const useAppStore = create<AppStoreState>((set, get) => {
     },
 
     async setTagsForPaths(paths, tags) {
+      const targetSet = new Set(paths.map((p) => p.toLowerCase()));
+      set((s) => ({
+        entries: s.entries.map((e) =>
+          targetSet.has(e.path.toLowerCase()) ? { ...e, tags: [...tags] } : e,
+        ),
+      }));
       const meta = await wfClient.setTags(paths, tags);
       set({ metadata: meta });
-      await get().refresh();
     },
 
     switchTheme(themeId) {
@@ -1055,7 +1061,7 @@ export const useAppStore = create<AppStoreState>((set, get) => {
       }
       const nextSettings = { ...get().settings, activeThemeId: theme.id };
       set({ activeTheme: theme, settings: nextSettings });
-      applyThemeNow(theme, nextSettings, get().focused, get().maximized);
+      applyThemeNow(theme, nextSettings, get().focused, get().maximized, true);
       persistSettings(nextSettings);
     },
 
@@ -1160,15 +1166,17 @@ export const useAppStore = create<AppStoreState>((set, get) => {
   };
 });
 
-export function selectVisibleEntries(state: AppStoreState): FileEntry[] {
-  const tab = getActiveTab(state);
-  let list = state.entries;
-  if (tab.activeTagFilter) {
-    list = list.filter((e) => e.tags.includes(tab.activeTagFilter!));
-  }
-  if (tab.searchQuery.trim()) {
-    const q = tab.searchQuery.trim().toLowerCase();
-    list = list.filter((e) => e.name.toLowerCase().includes(q));
-  }
-  return list;
+/** Pure helper — call inside useMemo (NEVER directly as a Zustand selector to avoid infinite loops). */
+export function filterVisibleEntries(
+  entries: FileEntry[],
+  activeTagFilter: ColorTag | null,
+  searchQuery: string,
+): FileEntry[] {
+  const q = searchQuery.trim().toLowerCase();
+  if (!activeTagFilter && !q) return entries;
+  return entries.filter((e) => {
+    if (activeTagFilter && !e.tags.includes(activeTagFilter)) return false;
+    if (q && !e.name.toLowerCase().includes(q)) return false;
+    return true;
+  });
 }

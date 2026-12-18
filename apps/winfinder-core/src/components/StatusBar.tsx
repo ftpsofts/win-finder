@@ -1,15 +1,21 @@
-import React from 'react';
-import { useAppStore, selectVisibleEntries } from '../stores/useAppStore';
+import React, { useMemo } from 'react';
+import { useAppStore, filterVisibleEntries } from '../stores/useAppStore';
 import { formatBytes } from '../utils/format';
 
 export const StatusBar: React.FC = () => {
   const visible = useAppStore((s) => s.settings.statusBarVisible);
   const keymapPreset = useAppStore((s) => s.settings.keymapPreset);
-  const entries = useAppStore(selectVisibleEntries);
+  const allEntries = useAppStore((s) => s.entries);
+  const activeTab = useAppStore((s) => s.tabs.find((t) => t.id === s.activeTabId) ?? s.tabs[0]!);
   const selectedPaths = useAppStore((s) => s.selectedPaths);
   const volumes = useAppStore((s) => s.volumes);
   const sidecarStatus = useAppStore((s) => s.sidecarStatus);
   const setKeymapPreset = useAppStore((s) => s.setKeymapPreset);
+
+  const entries = useMemo(
+    () => filterVisibleEntries(allEntries, activeTab.activeTagFilter, activeTab.searchQuery),
+    [allEntries, activeTab.activeTagFilter, activeTab.searchQuery],
+  );
 
   if (!visible) return null;
 
@@ -26,6 +32,11 @@ export const StatusBar: React.FC = () => {
     >
       <div className="flex items-center gap-3">
         <span>{entries.length.toLocaleString()} item{entries.length === 1 ? '' : 's'}</span>
+        {activeTab.activeTagFilter && (
+          <span className="capitalize font-medium" style={{ color: 'var(--wf-accent)' }}>
+            Tag: {activeTab.activeTagFilter}
+          </span>
+        )}
         {selectedPaths.length > 0 && (
           <span>
             {selectedPaths.length} selected ({formatBytes(selectedBytes)})
@@ -56,7 +67,7 @@ export const StatusBar: React.FC = () => {
         <button
           type="button"
           onClick={() => setKeymapPreset(keymapPreset === 'windows' ? 'macos' : 'windows')}
-          className="px-1.5 py-0.5 border-none cursor-pointer text-[10px] font-medium"
+          className="wf-hover-btn px-2 py-0.5 border-none cursor-pointer text-[10px] font-medium"
           style={{
             background: 'var(--wf-bg-hover)',
             color: 'var(--wf-text-primary)',

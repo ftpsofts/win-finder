@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { useAppStore } from '../stores/useAppStore';
 import { computeBatchRename, type BatchRenameMode } from '../utils/format';
+import { MotionModal } from './MotionModal';
 
 export const BatchRenameModal: React.FC = () => {
   const open = useAppStore((s) => s.batchRenameOpen);
@@ -37,8 +38,6 @@ export const BatchRenameModal: React.FC = () => {
     [targetEntries, mode, findText, replaceText, addText, addPosition, formatTemplate, startIndex],
   );
 
-  if (!open) return null;
-
   const inputStyle: React.CSSProperties = {
     background: 'var(--wf-bg-content)',
     color: 'var(--wf-text-primary)',
@@ -47,8 +46,12 @@ export const BatchRenameModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.34)' }}>
-      <div className="wf-glass-panel w-full max-w-lg p-5 flex flex-col gap-4" style={{ boxShadow: 'var(--wf-shadow-modal)' }}>
+    <MotionModal
+      open={open}
+      onClose={() => setOpen(false)}
+      ariaLabel="Batch Rename"
+      className="wf-glass-panel w-full max-w-lg p-5 flex flex-col gap-4"
+    >
         <div className="flex items-center justify-between">
           <div className="text-sm font-semibold">Batch Rename ({targetEntries.length} items)</div>
           <button type="button" onClick={() => setOpen(false)} className="border-none bg-transparent cursor-pointer" style={{ color: 'var(--wf-icon-secondary)' }}>
@@ -107,7 +110,6 @@ export const BatchRenameModal: React.FC = () => {
             Rename All
           </button>
         </div>
-      </div>
-    </div>
+    </MotionModal>
   );
 };

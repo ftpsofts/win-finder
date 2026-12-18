@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { motion } from 'framer-motion';
 import {
   ChevronLeft,
   ChevronRight,
@@ -79,7 +80,7 @@ export const TitleToolbar: React.FC = () => {
           type="button"
           title="Toggle Sidebar"
           aria-label="Toggle Sidebar"
-          className="wf-focusable hover:opacity-100 opacity-85"
+          className="wf-focusable wf-hover-btn"
           style={iconBtnStyle}
           onClick={toggleSidebar}
         >
@@ -91,7 +92,7 @@ export const TitleToolbar: React.FC = () => {
           title="Back"
           aria-label="Back"
           disabled={!canBack}
-          className="wf-focusable disabled:opacity-30"
+          className="wf-focusable wf-hover-btn disabled:opacity-30"
           style={iconBtnStyle}
           onClick={() => void goBack()}
         >
@@ -103,7 +104,7 @@ export const TitleToolbar: React.FC = () => {
           title="Forward"
           aria-label="Forward"
           disabled={!canForward}
-          className="wf-focusable disabled:opacity-30"
+          className="wf-focusable wf-hover-btn disabled:opacity-30"
           style={iconBtnStyle}
           onClick={() => void goForward()}
         >
@@ -119,9 +120,9 @@ export const TitleToolbar: React.FC = () => {
         {tab.title}
       </div>
 
-      {/* View Switcher */}
+      {/* View Switcher with sliding active pill */}
       <div
-        className="flex items-center p-0.5 shrink-0"
+        className="flex items-center p-0.5 shrink-0 relative"
         style={{
           background: 'var(--wf-bg-hover)',
           borderRadius: 'var(--wf-radius-control)',
@@ -131,25 +132,38 @@ export const TitleToolbar: React.FC = () => {
         {VIEW_ITEMS.map((item) => {
           const active = tab.viewMode === item.mode;
           return (
-            <button
+            <motion.button
               key={item.mode}
               type="button"
+              whileTap={{ scale: 0.92 }}
               title={item.label}
               aria-label={item.label}
               data-testid={`view-${item.mode}`}
               aria-pressed={active}
               onClick={() => setViewMode(item.mode)}
-              className="wf-focusable px-2 py-1 transition-colors"
+              className="wf-focusable wf-hover-btn px-2.5 py-1 relative z-10"
               style={{
                 borderRadius: 'calc(var(--wf-radius-control) - 2px)',
-                background: active ? 'var(--wf-bg-tab-active)' : 'transparent',
+                background: 'transparent',
                 color: active ? 'var(--wf-accent)' : 'var(--wf-icon-secondary)',
                 border: 'none',
                 cursor: 'pointer',
               }}
             >
+              {active && (
+                <motion.span
+                  layoutId="wf-view-pill"
+                  transition={{ type: 'spring', stiffness: 520, damping: 36 }}
+                  className="absolute inset-0 -z-10"
+                  style={{
+                    background: 'var(--wf-bg-tab-active)',
+                    borderRadius: 'calc(var(--wf-radius-control) - 2px)',
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.12)',
+                  }}
+                />
+              )}
               {item.icon}
-            </button>
+            </motion.button>
           );
         })}
       </div>
@@ -183,7 +197,7 @@ export const TitleToolbar: React.FC = () => {
           title="New Folder (Ctrl+Shift+N)"
           aria-label="New Folder"
           data-testid="new-folder-btn"
-          className="wf-focusable"
+          className="wf-focusable wf-hover-btn"
           style={iconBtnStyle}
           onClick={() => void createNewFolder()}
         >
@@ -196,7 +210,7 @@ export const TitleToolbar: React.FC = () => {
           aria-label="Toggle Hidden Files"
           data-testid="toggle-hidden-btn"
           aria-pressed={settings.showHiddenFiles}
-          className="wf-focusable"
+          className="wf-focusable wf-hover-btn"
           style={{
             ...iconBtnStyle,
             color: settings.showHiddenFiles ? 'var(--wf-accent)' : 'var(--wf-icon-primary)',
@@ -211,7 +225,7 @@ export const TitleToolbar: React.FC = () => {
           title="Settings & Themes"
           aria-label="Settings"
           data-testid="settings-btn"
-          className="wf-focusable"
+          className="wf-focusable wf-hover-btn"
           style={iconBtnStyle}
           onClick={() => setSettingsOpen(true)}
         >
@@ -223,7 +237,7 @@ export const TitleToolbar: React.FC = () => {
           title="About WinFinder"
           aria-label="About WinFinder"
           data-testid="about-btn"
-          className="wf-focusable"
+          className="wf-focusable wf-hover-btn"
           style={iconBtnStyle}
           onClick={() => setAboutOpen(true)}
         >

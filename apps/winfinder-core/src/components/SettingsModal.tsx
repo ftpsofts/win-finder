@@ -1,6 +1,7 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { useAppStore } from '../stores/useAppStore';
+import { MotionModal } from './MotionModal';
 
 export const SettingsModal: React.FC = () => {
   const open = useAppStore((s) => s.settingsOpen);
@@ -20,18 +21,14 @@ export const SettingsModal: React.FC = () => {
   const setBrokenPluginDemo = useAppStore((s) => s.setBrokenPluginDemo);
   const loadSyntheticStressItems = useAppStore((s) => s.loadSyntheticStressItems);
 
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.34)' }} onClick={() => setOpen(false)}>
-      <div
-        role="dialog"
-        aria-label="Settings"
-        data-testid="settings-modal"
-        onClick={(e) => e.stopPropagation()}
-        className="wf-glass-panel w-full max-w-lg p-5 flex flex-col gap-4 max-h-[82vh] overflow-y-auto"
-        style={{ boxShadow: 'var(--wf-shadow-modal)' }}
-      >
+    <MotionModal
+      open={open}
+      onClose={() => setOpen(false)}
+      ariaLabel="Settings"
+      testId="settings-modal"
+      className="wf-glass-panel w-full max-w-lg p-5 flex flex-col gap-4 max-h-[82vh] overflow-y-auto"
+    >
         <div className="flex items-center justify-between">
           <div className="text-sm font-semibold">Settings, Themes &amp; Plugins</div>
           <button type="button" onClick={() => setOpen(false)} className="border-none bg-transparent cursor-pointer" style={{ color: 'var(--wf-icon-secondary)' }}>
@@ -136,29 +133,43 @@ export const SettingsModal: React.FC = () => {
         {/* Plugins */}
         <section className="flex flex-col gap-2">
           <div className="text-xs font-semibold">Installed Plugins</div>
-          {plugins.map((p) => (
+          {plugins.length === 0 ? (
             <div
-              key={p.manifest.id}
-              className="flex items-center justify-between p-2.5 text-xs"
+              className="p-2.5 text-xs"
               style={{
                 background: 'var(--wf-bg-surface)',
                 border: '1px solid var(--wf-border-subtle)',
                 borderRadius: 'var(--wf-radius-control)',
+                color: 'var(--wf-text-muted)',
               }}
             >
-              <div>
-                <div className="font-medium">{p.manifest.name}</div>
-                <div className="text-[11px]" style={{ color: 'var(--wf-text-secondary)' }}>
-                  {p.manifest.id} v{p.manifest.version}
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={p.enabled}
-                onChange={() => togglePluginEnabled(p.manifest.id)}
-              />
+              No optional UI plugins installed. Core shell integration runs via win32-shell-bridge.
             </div>
-          ))}
+          ) : (
+            plugins.map((p) => (
+              <div
+                key={p.manifest.id}
+                className="flex items-center justify-between p-2.5 text-xs"
+                style={{
+                  background: 'var(--wf-bg-surface)',
+                  border: '1px solid var(--wf-border-subtle)',
+                  borderRadius: 'var(--wf-radius-control)',
+                }}
+              >
+                <div>
+                  <div className="font-medium">{p.manifest.name}</div>
+                  <div className="text-[11px]" style={{ color: 'var(--wf-text-secondary)' }}>
+                    {p.manifest.id} v{p.manifest.version}
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={p.enabled}
+                  onChange={() => togglePluginEnabled(p.manifest.id)}
+                />
+              </div>
+            ))
+          )}
         </section>
 
         {/* Verification Tools */}
@@ -192,7 +203,6 @@ export const SettingsModal: React.FC = () => {
             {brokenDemo ? 'Disable Broken Plugin Demo' : 'Simulate Broken Plugin'}
           </button>
         </section>
-      </div>
-    </div>
+    </MotionModal>
   );
 };

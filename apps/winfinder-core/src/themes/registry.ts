@@ -6,11 +6,9 @@ import {
 } from '@winfinder/theme-sdk';
 import type { PlatformTier } from '@winfinder/shared-types';
 import macosThemeJson from '@themes/macos-liquid-finder/theme.json';
-import minimalThemeJson from '@themes/minimal-test-theme/theme.json';
 import '@themes/macos-liquid-finder/styles.css';
-import '@themes/minimal-test-theme/styles.css';
 
-const RAW_THEMES: unknown[] = [macosThemeJson, minimalThemeJson];
+const RAW_THEMES: unknown[] = [macosThemeJson];
 
 export function loadRegisteredThemes(): ThemeManifest[] {
   const valid: ThemeManifest[] = [];

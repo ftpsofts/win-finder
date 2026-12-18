@@ -9,8 +9,6 @@ import {
   type WinFinderPlugin,
 } from '@winfinder/plugin-sdk';
 import type { ColorTag, FileEntry } from '@winfinder/shared-types';
-import sampleHelloManifest from '@plugins/sample-hello-plugin/manifest.json';
-import sampleHelloPlugin from '@plugins/sample-hello-plugin/index.js';
 
 export interface LoadedPluginRecord {
   manifest: PluginManifest;
@@ -33,17 +31,16 @@ export interface PluginHostCallbacks {
   log: (pluginId: string, level: 'debug' | 'info' | 'warn' | 'error', msg: string) => void;
 }
 
+/**
+ * Loads validated built-in UI plugins into the isolated plugin host.
+ * External JS/TS plugins are served at runtime via the sanitized `wf-plugin://` protocol.
+ */
 export function createBuiltinPluginRecords(
   callbacks: PluginHostCallbacks,
   disabledIds: Set<string>,
 ): LoadedPluginRecord[] {
   const records: LoadedPluginRecord[] = [];
-  const rawList: Array<{ manifest: unknown; instance: WinFinderPlugin }> = [
-    {
-      manifest: sampleHelloManifest,
-      instance: sampleHelloPlugin as WinFinderPlugin,
-    },
-  ];
+  const rawList: Array<{ manifest: unknown; instance: WinFinderPlugin }> = [];
 
   for (const item of rawList) {
     const check = validatePluginManifest(item.manifest);

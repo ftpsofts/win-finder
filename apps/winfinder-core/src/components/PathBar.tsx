@@ -66,8 +66,9 @@ export const PathBar: React.FC = () => {
             <button
               type="button"
               onClick={() => void navigate(c.path)}
-              className="px-1.5 py-0.5 rounded border-none bg-transparent cursor-pointer hover:underline truncate"
+              className="wf-hover-btn px-2 py-0.5 border-none bg-transparent cursor-pointer truncate"
               style={{
+                borderRadius: 'var(--wf-radius-item)',
                 color: idx === crumbs.length - 1 ? 'var(--wf-text-primary)' : 'var(--wf-text-secondary)',
                 fontWeight: idx === crumbs.length - 1 ? 600 : 400,
               }}

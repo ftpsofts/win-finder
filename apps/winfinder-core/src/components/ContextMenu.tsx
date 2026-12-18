@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { COLOR_TAGS, type NativeMenuItem } from '@winfinder/shared-types';
 import { useAppStore } from '../stores/useAppStore';
 import { wfClient } from '../ipc/client';
@@ -78,11 +79,14 @@ export const ContextMenu: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50" onClick={close} onContextMenu={(e) => { e.preventDefault(); close(); }}>
-      <div
+      <motion.div
         role="menu"
         data-testid="context-menu"
+        initial={{ opacity: 0, scale: 0.95, y: -4 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 520, damping: 36 }}
         onClick={(e) => e.stopPropagation()}
-        className="wf-glass-panel fixed w-60 p-1.5 flex flex-col"
+        className="wf-glass-panel fixed w-60 p-1.5 flex flex-col origin-top-left"
         style={{ left: Math.max(8, left), top: Math.max(8, top) }}
       >
         {menu.isBackground ? (
@@ -170,7 +174,7 @@ export const ContextMenu: React.FC = () => {
             {rowBtn('Move to Trash', () => void trashSelected(paths), true)}
           </>
         )}
-      </div>
+      </motion.div>
     </div>
   );
 };

@@ -12,7 +12,7 @@ body,
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background: transparent;
+  background: var(--wf-bg-window);
   color: var(--wf-text-primary);
   font-family: var(--wf-font-sans);
   font-size: var(--wf-font-size-md);
@@ -26,16 +26,11 @@ body,
   display: flex;
   flex-direction: column;
   background: var(--wf-bg-window);
-  border: 1px solid var(--wf-border-window);
-  border-radius: var(--wf-radius-window);
+  border: 0;
+  border-radius: 0;
   overflow: hidden;
   position: relative;
   color: var(--wf-text-primary);
-}
-
-html[data-wf-maximized="true"] .wf-window-shell {
-  border-radius: 0;
-  border-width: 0;
 }
 
 .wf-toolbar {
@@ -70,6 +65,65 @@ html[data-wf-maximized="true"] .wf-window-shell {
   border: 1px solid var(--wf-border-strong);
   border-radius: var(--wf-radius-panel);
   box-shadow: var(--wf-shadow-popover);
+}
+
+/* Unified crisp hover interaction utilities driven strictly by --wf-* tokens */
+.wf-hover-btn {
+  transition: background-color 120ms ease, color 120ms ease, transform 120ms ease, opacity 120ms ease;
+}
+.wf-hover-btn:hover:not(:disabled) {
+  background-color: var(--wf-bg-hover) !important;
+  color: var(--wf-text-primary) !important;
+  opacity: 1 !important;
+}
+.wf-hover-btn:active:not(:disabled) {
+  background-color: var(--wf-bg-active) !important;
+  transform: scale(0.95);
+}
+
+.wf-hover-item {
+  transition: background-color 110ms ease, color 110ms ease, transform 110ms ease;
+}
+.wf-hover-item:hover:not([aria-selected="true"]):not([aria-pressed="true"]) {
+  background-color: var(--wf-bg-hover) !important;
+  color: var(--wf-text-primary) !important;
+}
+
+.wf-hover-tab {
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.wf-hover-tab:hover:not([aria-selected="true"]) {
+  background-color: var(--wf-bg-tab-hover) !important;
+  color: var(--wf-text-primary) !important;
+}
+
+.wf-hover-card {
+  transition: background-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+}
+.wf-hover-card:hover:not([aria-selected="true"]) {
+  background-color: var(--wf-bg-hover) !important;
+  box-shadow: inset 0 0 0 1px var(--wf-border-subtle);
+}
+.wf-hover-card:hover .wf-card-icon {
+  transform: scale(1.06);
+}
+.wf-card-icon {
+  transition: transform var(--wf-duration-fast, 140ms) var(--wf-easing-standard, ease);
+}
+
+.wf-hover-tag-dot {
+  transition: transform 130ms ease;
+}
+.wf-hover-item:hover .wf-hover-tag-dot {
+  transform: scale(1.22);
+}
+
+.wf-hover-row-alt:hover:not([aria-selected="true"]) {
+  background-color: var(--wf-bg-active) !important;
+}
+
+.wf-hover-action:hover:not(:disabled) {
+  filter: brightness(1.08);
 }
 
 .wf-focusable:focus-visible {

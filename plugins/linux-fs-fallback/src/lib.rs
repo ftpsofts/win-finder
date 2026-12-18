@@ -290,7 +290,7 @@ impl FsProvider for LinuxFsProvider {
             let read_dir = std::fs::read_dir(&target)
                 .map_err(|e| FsError::from_io_error(target.to_string_lossy(), e))?;
 
-            let mut entries = Vec::new();
+            let mut entries: Vec<(bool, String, FileEntry)> = Vec::new();
             for (idx, item) in read_dir.enumerate() {
                 if idx % 64 == 0 && cancel.is_cancelled() {
                     return Err(FsError::cancelled());
@@ -308,16 +308,13 @@ impl FsProvider for LinuxFsProvider {
                 if entry.attributes.system && !options.include_system {
                     continue;
                 }
-                entries.push(entry);
+                let is_dir = matches!(entry.kind, EntryKind::Directory | EntryKind::Junction);
+                let sort_key = entry.name.to_ascii_lowercase();
+                entries.push((is_dir, sort_key, entry));
             }
 
-            entries.sort_by(|a, b| {
-                let a_dir = matches!(a.kind, EntryKind::Directory | EntryKind::Junction);
-                let b_dir = matches!(b.kind, EntryKind::Directory | EntryKind::Junction);
-                b_dir
-                    .cmp(&a_dir)
-                    .then_with(|| a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase()))
-            });
+            entries.sort_unstable_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+            let entries: Vec<FileEntry> = entries.into_iter().map(|(_, _, e)| e).collect();
 
             let total_count = entries.len();
             Ok(DirListing {

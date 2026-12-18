@@ -5,13 +5,22 @@ import {
   validatePluginManifest,
   type PluginManifest,
 } from './index';
-import sampleManifest from '../../../plugins/sample-hello-plugin/manifest.json';
 import win32Manifest from '../../../plugins/win32-shell-bridge/manifest.json';
 
 describe('plugin-sdk', () => {
-  it('validates both reference plugin manifests', () => {
-    expect(validatePluginManifest(sampleManifest)).toEqual({ valid: true, errors: [] });
+  it('validates the win32-shell-bridge manifest and synthetic UI plugin manifests', () => {
     expect(validatePluginManifest(win32Manifest)).toEqual({ valid: true, errors: [] });
+    const uiManifest: PluginManifest = {
+      id: 'unit-test-ui-plugin',
+      name: 'Unit Test UI Plugin',
+      version: '1.0.0',
+      apiVersion: '1.0',
+      kind: 'ui',
+      author: 'Fintech Point Software Solutions',
+      entry: 'index.js',
+      capabilities: ['fs:read', 'context-menu', 'quicklook'],
+    };
+    expect(validatePluginManifest(uiManifest)).toEqual({ valid: true, errors: [] });
   });
 
   it('blocks traversal, backslash, drive letters, and NUL bytes in asset paths', () => {
@@ -32,7 +41,13 @@ describe('plugin-sdk', () => {
 
     const ctx = createCapabilityGuardedContext(
       {
-        ...(sampleManifest as PluginManifest),
+        id: 'unit-test-ui-plugin',
+        name: 'Unit Test UI Plugin',
+        version: '1.0.0',
+        apiVersion: '1.0',
+        kind: 'ui',
+        author: 'Fintech Point Software Solutions',
+        entry: 'index.js',
         capabilities: ['fs:read'],
       },
       { notify, readTextFile, stat, setTags, log },

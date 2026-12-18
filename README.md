@@ -67,14 +67,14 @@ WinFinder keeps the UI, the core app, and the OS-level code completely separate:
 flowchart LR
     Core["apps/winfinder-core<br/>(Tauri v2 + React 19)"]
     SDK["packages/<br/>theme-sdk · plugin-sdk · shared-types"]
-    Theme["themes/<br/>macos-liquid-finder · minimal-test-theme"]
-    JS["plugins/sample-hello-plugin<br/>(wf-plugin://)"]
+    Theme["themes/<br/>macos-liquid-finder"]
+    Ext["wf-plugin:// Runtime<br/>UI Plugins"]
     Win32["plugins/win32-shell-bridge<br/>(Windows JSON-RPC Sidecar)"]
     Linux["plugins/linux-fs-fallback<br/>(Ubuntu POSIX Adapter)"]
 
     Core --> SDK
     Core --> Theme
-    Core --> JS
+    Core --> Ext
     Core --> Win32
     Core --> Linux
 ```
@@ -90,12 +90,10 @@ winfinder/
 │   ├── plugin-sdk/                  # manifest.json schema, CSP, and capability guards
 │   └── shared-types/                # Shared TypeScript & Rust types + FsProvider trait
 ├── themes/
-│   ├── macos-liquid-finder/         # Default macOS Liquid Glass theme
-│   └── minimal-test-theme/          # High-contrast theme with right-side window controls
+│   └── macos-liquid-finder/         # Default macOS Liquid Glass theme
 ├── plugins/
 │   ├── win32-shell-bridge/          # Core Windows native sidecar (JSON-RPC 2.0)
-│   ├── linux-fs-fallback/           # Linux POSIX adapter for local dev & CI
-│   └── sample-hello-plugin/         # Example JS plugin (context menu + Quick Look)
+│   └── linux-fs-fallback/           # Linux POSIX adapter for local dev & CI
 └── docs/                            # PRD.md, ARCHITECTURE.md, THEME_SDK.md, PLUGIN_SDK.md
 ```
 

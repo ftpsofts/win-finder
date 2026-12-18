@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { FolderOpen } from 'lucide-react';
-import { useAppStore, selectVisibleEntries } from './stores/useAppStore';
+import { useAppStore, filterVisibleEntries } from './stores/useAppStore';
 import { isFolderKind, sortEntries } from './utils/format';
 import { matchKeyAction } from './utils/keymap';
 import { TitleToolbar } from './components/TitleToolbar';
@@ -27,13 +28,19 @@ export const App: React.FC = () => {
   const init = useAppStore((s) => s.init);
   const initialized = useAppStore((s) => s.initialized);
   const activeTab = useAppStore((s) => s.tabs.find((t) => t.id === s.activeTabId) ?? s.tabs[0]!);
-  const rawEntries = useAppStore(selectVisibleEntries);
+  const entries = useAppStore((s) => s.entries);
   const loading = useAppStore((s) => s.loading);
   const lastError = useAppStore((s) => s.lastError);
+  const animFast = useAppStore((s) => s.activeTheme.animations.durationFastMs);
+
+  const visibleEntries = useMemo(
+    () => filterVisibleEntries(entries, activeTab.activeTagFilter, activeTab.searchQuery),
+    [entries, activeTab.activeTagFilter, activeTab.searchQuery],
+  );
 
   const sortedEntries = useMemo(
-    () => sortEntries(rawEntries, activeTab.sortField, activeTab.sortDirection),
-    [rawEntries, activeTab.sortField, activeTab.sortDirection],
+    () => sortEntries(visibleEntries, activeTab.sortField, activeTab.sortDirection),
+    [visibleEntries, activeTab.sortField, activeTab.sortDirection],
   );
 
   useEffect(() => {
@@ -234,31 +241,71 @@ export const App: React.FC = () => {
       <div className="flex flex-1 min-h-0 overflow-hidden">
         <Sidebar />
         <main className="wf-content flex flex-col flex-1 min-w-0 min-h-0 relative">
-          {loading ? (
-            <div className="flex-1 flex items-center justify-center text-xs" style={{ color: 'var(--wf-text-muted)' }}>
-              Loading…
-            </div>
-          ) : lastError ? (
-            <div className="flex-1 flex flex-col items-center justify-center gap-2 text-xs p-6 text-center">
-              <div className="font-semibold" style={{ color: 'var(--wf-danger)' }}>
-                Unable to open folder
-              </div>
-              <div style={{ color: 'var(--wf-text-secondary)' }}>{lastError}</div>
-            </div>
-          ) : sortedEntries.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center gap-2 text-xs" style={{ color: 'var(--wf-text-muted)' }}>
-              <FolderOpen size={36} strokeWidth={1.3} />
-              <span>This folder is empty</span>
-            </div>
-          ) : activeTab.viewMode === 'icon' ? (
-            <IconView entries={sortedEntries} />
-          ) : activeTab.viewMode === 'list' ? (
-            <ListView entries={sortedEntries} />
-          ) : activeTab.viewMode === 'column' ? (
-            <ColumnView entries={sortedEntries} />
-          ) : (
-            <GalleryView entries={sortedEntries} />
-          )}
+          <AnimatePresence mode="wait" initial={false}>
+            {loading ? (
+              <motion.div
+                key="state-loading"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: Math.min(0.14, animFast / 1000) }}
+                className="flex-1 flex items-center justify-center text-xs"
+                style={{ color: 'var(--wf-text-muted)' }}
+              >
+                Loading…
+              </motion.div>
+            ) : lastError ? (
+              <motion.div
+                key="state-error"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: Math.min(0.16, animFast / 1000) }}
+                className="flex-1 flex flex-col items-center justify-center gap-2 text-xs p-6 text-center"
+              >
+                <div className="font-semibold" style={{ color: 'var(--wf-danger)' }}>
+                  Unable to open folder
+                </div>
+                <div style={{ color: 'var(--wf-text-secondary)' }}>{lastError}</div>
+              </motion.div>
+            ) : sortedEntries.length === 0 ? (
+              <motion.div
+                key={`state-empty-${activeTab.activeTagFilter ?? 'all'}`}
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: Math.min(0.16, animFast / 1000) }}
+                className="flex-1 flex flex-col items-center justify-center gap-2 text-xs"
+                style={{ color: 'var(--wf-text-muted)' }}
+              >
+                <FolderOpen size={36} strokeWidth={1.3} />
+                <span>
+                  {activeTab.activeTagFilter
+                    ? `No items tagged "${activeTab.activeTagFilter}" in this folder`
+                    : 'This folder is empty'}
+                </span>
+              </motion.div>
+            ) : (
+              <motion.div
+                key={`${activeTab.viewMode}`}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -3 }}
+                transition={{ duration: Math.min(0.14, animFast / 1000) }}
+                className="flex flex-col flex-1 min-h-0 min-w-0"
+              >
+                {activeTab.viewMode === 'icon' ? (
+                  <IconView entries={sortedEntries} />
+                ) : activeTab.viewMode === 'list' ? (
+                  <ListView entries={sortedEntries} />
+                ) : activeTab.viewMode === 'column' ? (
+                  <ColumnView entries={sortedEntries} />
+                ) : (
+                  <GalleryView entries={sortedEntries} />
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </main>
       </div>
 

@@ -1,15 +1,14 @@
 {
   "name": "winfinder",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "WinFinder — Open-source Windows File Manager with swappable macOS Tahoe Liquid Glass UI by Fintech Point Software Solutions",
   "license": "Apache-2.0",
   "author": "Fintech Point Software Solutions",
   "workspaces": [
     "apps/winfinder-core",
     "packages/*",
-    "themes/*",
-    "plugins/sample-hello-plugin"
+    "themes/*"
   ],
   "scripts": {
     "typecheck": "tsc -b packages/shared-types packages/theme-sdk packages/plugin-sdk && npm --workspace apps/winfinder-core run typecheck",

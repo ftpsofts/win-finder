@@ -5,6 +5,7 @@ import { useAppStore } from '../stores/useAppStore';
 import { wfClient } from '../ipc/client';
 import { FileIcon } from './FileIcon';
 import { formatBytes, formatDate, isFolderKind } from '../utils/format';
+import { MotionModal } from './MotionModal';
 
 export const GetInfoModal: React.FC = () => {
   const entry = useAppStore((s) => s.getInfoEntry);
@@ -24,18 +25,16 @@ export const GetInfoModal: React.FC = () => {
     }
   }, [entry]);
 
-  if (!entry) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.3)' }} onClick={() => setEntry(null)}>
-      <div
-        role="dialog"
-        aria-label={`Get Info: ${entry.name}`}
-        data-testid="get-info-modal"
-        onClick={(e) => e.stopPropagation()}
-        className="wf-glass-panel w-full max-w-md p-5 flex flex-col gap-4 max-h-[82vh] overflow-y-auto"
-        style={{ boxShadow: 'var(--wf-shadow-modal)' }}
-      >
+    <MotionModal
+      open={entry !== null}
+      onClose={() => setEntry(null)}
+      ariaLabel={entry ? `Get Info: ${entry.name}` : 'Get Info'}
+      testId="get-info-modal"
+      className="wf-glass-panel w-full max-w-md p-5 flex flex-col gap-4 max-h-[82vh] overflow-y-auto"
+    >
+      {entry && (
+        <>
         <div className="flex items-center gap-3">
           <FileIcon entry={entry} size={36} />
           <div className="min-w-0 flex-1">
@@ -141,7 +140,8 @@ export const GetInfoModal: React.FC = () => {
             Native Properties…
           </button>
         </div>
-      </div>
-    </div>
+        </>
+      )}
+    </MotionModal>
   );
 };

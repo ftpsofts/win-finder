@@ -22,6 +22,22 @@ export function isFolderKind(kind: EntryKind): boolean {
   return kind === 'directory' || kind === 'junction' || kind === 'virtual';
 }
 
+const MEDIA_EXTENSIONS = new Set([
+  'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico', 'avif',
+  'mp4', 'm4v', 'webm', 'mov', 'mkv', 'avi',
+  'mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac',
+]);
+
+export function isMediaFile(entry: FileEntry): boolean {
+  if (isFolderKind(entry.kind)) return false;
+  if (MEDIA_EXTENSIONS.has(entry.extension.toLowerCase())) return true;
+  return (
+    entry.mimeHint.startsWith('image/') ||
+    entry.mimeHint.startsWith('video/') ||
+    entry.mimeHint.startsWith('audio/')
+  );
+}
+
 export function detectSeparator(path: string): string {
   return path.includes('\\') ? '\\' : '/';
 }
