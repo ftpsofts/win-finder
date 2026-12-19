@@ -370,8 +370,8 @@ input[type="checkbox"]:active {
   padding: 5px;
   border-radius: 12px;
   background: var(--wf-bg-elevated);
-  backdrop-filter: blur(36px) saturate(210%);
-  -webkit-backdrop-filter: blur(36px) saturate(210%);
+  backdrop-filter: blur(42px) saturate(190%);
+  -webkit-backdrop-filter: blur(42px) saturate(190%);
   border: 1px solid var(--wf-border-strong);
   box-shadow: var(--wf-shadow-popover), inset 0 1px 0 var(--wf-border-specular);
   display: flex;

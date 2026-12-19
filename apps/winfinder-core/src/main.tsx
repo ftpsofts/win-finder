@@ -10,10 +10,15 @@ import '@fontsource/plus-jakarta-sans/700.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
 import { App } from './App';
+import { ContextMenuWindow } from './components/ContextMenuWindow';
 import './index.css';
+
+const isContextMenuWindow =
+  typeof window !== 'undefined' &&
+  new URLSearchParams(window.location.search).get('window') === 'context-menu';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    {isContextMenuWindow ? <ContextMenuWindow /> : <App />}
   </React.StrictMode>,
 );

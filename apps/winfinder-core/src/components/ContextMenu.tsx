@@ -2,15 +2,23 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { COLOR_TAGS, type NativeMenuItem } from '@winfinder/shared-types';
 import { useAppStore } from '../stores/useAppStore';
-import { wfClient } from '../ipc/client';
+import { isTauriRuntime, wfClient, type CtxMenuItemPayload } from '../ipc/client';
 import { gatherPluginMenuItems, runPluginCommand, type MergedPluginMenuItem } from '../plugins/pluginHost';
+import { resolveColorMode } from '../themes/registry';
 import { isFolderKind } from '../utils/format';
+
+function isValidActionLabel(raw: string | undefined): boolean {
+  const l = raw?.trim().toLowerCase() ?? '';
+  return l.length > 0 && l !== '(value not set)' && l !== '(default)' && l !== '(none)';
+}
 
 export const ContextMenu: React.FC = () => {
   const menu = useAppStore((s) => s.contextMenu);
   const activeTabPath = useAppStore(
     (s) => (s.tabs.find((t) => t.id === s.activeTabId) ?? s.tabs[0])?.path ?? '',
   );
+  const activeTheme = useAppStore((s) => s.activeTheme);
+  const colorMode = useAppStore((s) => s.settings.colorMode);
   const plugins = useAppStore((s) => s.plugins);
   const clipboard = useAppStore((s) => s.clipboard);
 
@@ -33,6 +41,7 @@ export const ContextMenu: React.FC = () => {
 
   const [pluginItems, setPluginItems] = useState<MergedPluginMenuItem[]>([]);
   const [nativeItems, setNativeItems] = useState<NativeMenuItem[]>([]);
+  const actionsRef = useRef<Map<string, () => void>>(new Map());
   const menuRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number; origin: string }>({
     left: 8,
@@ -40,52 +49,248 @@ export const ContextMenu: React.FC = () => {
     origin: 'top left',
   });
 
-  // Load plugin & 3rd-party Windows actions asynchronously so the macOS menu opens instantly.
+  // Listen for clicks returned from the floating `wf-ctx-menu` OS window.
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    let unlisten: (() => void) | null = null;
+    void wfClient
+      .onCtxMenuAction((actionId) => {
+        const fn = actionsRef.current.get(actionId);
+        actionsRef.current.clear();
+        fn?.();
+      })
+      .then((fn) => {
+        unlisten = fn;
+      });
+    return () => {
+      unlisten?.();
+    };
+  }, []);
+
+  // Build & open floating popup immediately in Tauri; stream async 3rd-party items in right after.
   useEffect(() => {
     if (!menu.open) {
       setPluginItems([]);
       setNativeItems([]);
       return;
     }
+
     let cancelled = false;
-    if (menu.isBackground) {
-      setPluginItems([]);
-      if (activeTabPath) {
-        void wfClient
-          .getNativeContextMenu([activeTabPath])
-          .then((items) => {
-            if (!cancelled) {
-              setNativeItems(items.filter((x) => x.verb.startsWith('term:')));
-            }
-          })
-          .catch(() => {
-            if (!cancelled) setNativeItems([]);
+    const first = menu.entries[0];
+    const paths = menu.entries.map((e) => e.path);
+
+    const buildPayload = (
+      pList: MergedPluginMenuItem[],
+      nList: NativeMenuItem[],
+    ) => {
+      const actionMap = new Map<string, () => void>();
+      const items: CtxMenuItemPayload[] = [];
+      let seq = 0;
+
+      const addItem = (label: string, fn: () => void, danger = false, disabled = false) => {
+        if (!isValidActionLabel(label)) return;
+        const id = `act-${seq++}`;
+        actionMap.set(id, fn);
+        items.push({ kind: 'item', id, label, danger, disabled });
+      };
+      const addSep = () => {
+        if (items.length > 0 && items[items.length - 1]?.kind !== 'sep') {
+          items.push({ kind: 'sep', id: `sep-${seq++}` });
+        }
+      };
+
+      if (menu.isBackground) {
+        addItem('New Folder', () => void createNewFolder());
+        addItem('New Text File', () => void createNewFile());
+        addItem('Paste', () => void pasteIntoCurrent(), false, !clipboard);
+        if (nList.length > 0) {
+          addSep();
+          for (const item of nList) {
+            addItem(item.label, () => {
+              void wfClient.invokeNativeContextMenu([activeTabPath], item.verb).catch((err: unknown) => {
+                pushToast({
+                  title: 'Action Failed',
+                  body: (err as { message?: string })?.message ?? String(err),
+                  level: 'error',
+                });
+              });
+            });
+          }
+        }
+        addSep();
+        addItem('Refresh', () => void refresh());
+      } else {
+        if (first) {
+          addItem('Open', () => {
+            if (isFolderKind(first.kind)) void navigate(first.path);
+            else if (first.extension === 'zip') setArchiveModal({ mode: 'extract', entry: first });
+            else void wfClient.openDefault(first.path);
           });
+          addItem('Quick Look', () => setQuickLookEntry(first));
+          addItem('Get Info', () => setGetInfoEntry(first));
+        }
+        if (first && menu.entries.length === 1 && first.extension === 'zip') {
+          const stem = first.name.replace(/\.zip$/i, '');
+          addSep();
+          addItem('Open Archive / Extract…', () => setArchiveModal({ mode: 'extract', entry: first }));
+          addItem('Extract Here', () => {
+            void wfClient
+              .zipExtractWithOptions(first.path, {
+                destDir: first.parentPath,
+                strategy: 'replace',
+                preservePaths: true,
+              })
+              .then((r) => {
+                pushToast({ title: 'Extracted Here', body: `${r.extractedCount} file(s) extracted`, level: 'info' });
+                void refresh();
+              })
+              .catch((err: unknown) => {
+                pushToast({ title: 'Extract Failed', body: (err as { message?: string })?.message ?? String(err), level: 'error' });
+                setArchiveModal({ mode: 'extract', entry: first });
+              });
+          });
+          addItem(`Extract to "${stem}\\"`, () => {
+            const destDir = `${first.parentPath}\\${stem}`;
+            void wfClient
+              .zipExtractWithOptions(first.path, {
+                destDir,
+                strategy: 'replace',
+                preservePaths: true,
+              })
+              .then((r) => {
+                pushToast({ title: 'Extraction Complete', body: `${r.extractedCount} file(s) → ${destDir}`, level: 'info' });
+                void refresh();
+              })
+              .catch((err: unknown) => {
+                pushToast({ title: 'Extract Failed', body: (err as { message?: string })?.message ?? String(err), level: 'error' });
+                setArchiveModal({ mode: 'extract', entry: first });
+              });
+          });
+        }
+        if (first && menu.entries.length === 1 && first.extension === 'pdf') {
+          addSep();
+          addItem('PDF Password / Security…', () => setPdfPasswordEntry(first));
+        }
+        addSep();
+        if (first && menu.entries.length === 1) addItem('Rename', () => startRename(first.path));
+        if (menu.entries.length > 1) addItem('Batch Rename…', () => setBatchRenameOpen(true));
+        addItem('Copy', () => copyToClipboard('copy', paths));
+        addItem('Cut', () => copyToClipboard('cut', paths));
+        addItem('Compress to ZIP…', () => setArchiveModal({ mode: 'compress', entries: menu.entries }));
+        addItem('Quick Compress (.zip)', () => {
+          if (!first) return;
+          const outZip = `${first.parentPath}\\${menu.entries.length === 1 ? first.name : 'Archive'}.zip`;
+          void wfClient
+            .zipCompress(paths, outZip)
+            .then(() => {
+              pushToast({ title: 'Archive Created', body: outZip, level: 'info' });
+              void refresh();
+            })
+            .catch((err: unknown) => {
+              pushToast({ title: 'Compress Failed', body: String(err), level: 'error' });
+            });
+        });
+
+        addSep();
+        const tagPrefix = 'tag:';
+        const clearId = 'tag-clear';
+        for (const tag of COLOR_TAGS) {
+          actionMap.set(`${tagPrefix}${tag}`, () => void setTagsForPaths(paths, [tag]));
+        }
+        actionMap.set(clearId, () => void setTagsForPaths(paths, []));
+        items.push({ kind: 'tags', idPrefix: tagPrefix, clearId });
+
+        if (pList.length > 0) {
+          addSep();
+          for (const item of pList) {
+            addItem(item.label, () => {
+              void runPluginCommand(plugins, item.pluginId, item.id, menu.entries);
+            });
+          }
+        }
+        if (nList.length > 0) {
+          addSep();
+          for (const item of nList) {
+            addItem(item.label, () => {
+              void wfClient.invokeNativeContextMenu(paths, item.verb).catch((err: unknown) => {
+                pushToast({
+                  title: 'Action Failed',
+                  body: (err as { message?: string })?.message ?? String(err),
+                  level: 'error',
+                });
+              });
+            });
+          }
+        }
+        addSep();
+        addItem('Move to Trash', () => void trashSelected(paths), true);
       }
+
+      const mode = resolveColorMode(colorMode, activeTheme);
+      const estHeight = items.reduce(
+        (acc, it) => acc + (it.kind === 'sep' ? 9 : it.kind === 'tags' ? 30 : 28),
+        22,
+      );
+      return {
+        actionMap,
+        payload: { themeId: activeTheme.id, mode, items },
+        width: 252,
+        height: Math.min(720, estHeight),
+      };
+    };
+
+    if (isTauriRuntime()) {
+      const initial = buildPayload([], []);
+      actionsRef.current = initial.actionMap;
+      close();
+      void wfClient.openCtxMenu(initial.payload, menu.x, menu.y, initial.width, initial.height);
+
+      const loadExtras = async () => {
+        if (menu.isBackground) {
+          if (!activeTabPath) return;
+          const nItems = await wfClient.getNativeContextMenu([activeTabPath]).catch(() => []);
+          if (cancelled) return;
+          const termItems = nItems.filter((x) => x.verb.startsWith('term:') && isValidActionLabel(x.label));
+          if (termItems.length > 0) {
+            const next = buildPayload([], termItems);
+            actionsRef.current = next.actionMap;
+            void wfClient.updateCtxMenu(next.payload);
+          }
+          return;
+        }
+        if (menu.entries.length === 0) return;
+        const [pRaw, nRaw] = await Promise.all([
+          gatherPluginMenuItems(plugins, menu.entries),
+          wfClient.getNativeContextMenu(paths).catch(() => []),
+        ]);
+        if (cancelled) return;
+        const pValid = pRaw.filter((x) => isValidActionLabel(x.label));
+        const nValid = nRaw.filter((x) => isValidActionLabel(x.label));
+        if (pValid.length > 0 || nValid.length > 0) {
+          const next = buildPayload(pValid, nValid);
+          actionsRef.current = next.actionMap;
+          void wfClient.updateCtxMenu(next.payload);
+        }
+      };
+      void loadExtras();
       return () => {
         cancelled = true;
       };
     }
-    if (menu.entries.length === 0) {
+
+    // Non-Tauri browser/test fallback
+    if (menu.isBackground) {
       setPluginItems([]);
       setNativeItems([]);
       return;
     }
-    const paths = menu.entries.map((e) => e.path);
     void gatherPluginMenuItems(plugins, menu.entries).then((items) => {
-      if (!cancelled) setPluginItems(items.filter((x) => x.label && x.label.trim().length > 0));
+      if (!cancelled) setPluginItems(items.filter((x) => isValidActionLabel(x.label)));
     });
     void wfClient
       .getNativeContextMenu(paths)
       .then((items) => {
-        if (!cancelled) {
-          setNativeItems(
-            items.filter((x) => {
-              const l = x.label?.trim().toLowerCase() ?? '';
-              return l.length > 0 && l !== '(value not set)' && l !== '(default)' && l !== '(none)';
-            }),
-          );
-        }
+        if (!cancelled) setNativeItems(items.filter((x) => isValidActionLabel(x.label)));
       })
       .catch(() => {
         if (!cancelled) setNativeItems([]);
@@ -93,11 +298,10 @@ export const ContextMenu: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [menu, plugins, activeTabPath]);
+  }, [menu]);
 
-  // Smart auto-flip & viewport clamping so the menu never clips even as 3rd-party items load in.
   useLayoutEffect(() => {
-    if (!menu.open || !menuRef.current) return;
+    if (!menu.open || isTauriRuntime() || !menuRef.current) return;
     const el = menuRef.current;
     const updatePosition = () => {
       const rect = el.getBoundingClientRect();
@@ -106,11 +310,9 @@ export const ContextMenu: React.FC = () => {
       const flipX = menu.x + rect.width > window.innerWidth - margin && menu.x - rect.width > margin;
       const rawTop = flipY ? menu.y - rect.height : menu.y;
       const rawLeft = flipX ? menu.x - rect.width : menu.x;
-      const top = Math.max(margin, Math.min(rawTop, window.innerHeight - rect.height - margin));
-      const left = Math.max(margin, Math.min(rawLeft, window.innerWidth - rect.width - margin));
       setPos({
-        left,
-        top,
+        left: Math.max(margin, Math.min(rawLeft, window.innerWidth - rect.width - margin)),
+        top: Math.max(margin, Math.min(rawTop, window.innerHeight - rect.height - margin)),
         origin: `${flipY ? 'bottom' : 'top'} ${flipX ? 'right' : 'left'}`,
       });
     };
@@ -120,7 +322,7 @@ export const ContextMenu: React.FC = () => {
     return () => obs.disconnect();
   }, [menu.open, menu.x, menu.y, pluginItems.length, nativeItems.length]);
 
-  if (!menu.open) return null;
+  if (!menu.open || isTauriRuntime()) return null;
 
   const first = menu.entries[0];
   const paths = menu.entries.map((e) => e.path);
@@ -174,22 +376,6 @@ export const ContextMenu: React.FC = () => {
             {rowBtn('New Folder', () => void createNewFolder())}
             {rowBtn('New Text File', () => void createNewFile())}
             {rowBtn('Paste', () => void pasteIntoCurrent(), false, !clipboard)}
-            {nativeItems.length > 0 && (
-              <>
-                {divider('d-bg-term')}
-                {nativeItems.map((item) =>
-                  rowBtn(item.label, () => {
-                    void wfClient.invokeNativeContextMenu([activeTabPath], item.verb).catch((err: unknown) => {
-                      pushToast({
-                        title: 'Action Failed',
-                        body: (err as { message?: string })?.message ?? String(err),
-                        level: 'error',
-                      });
-                    });
-                  }),
-                )}
-              </>
-            )}
             {divider('d-bg')}
             {rowBtn('Refresh', () => void refresh())}
           </>
@@ -203,70 +389,12 @@ export const ContextMenu: React.FC = () => {
               })}
             {first && rowBtn('Quick Look', () => setQuickLookEntry(first))}
             {first && rowBtn('Get Info', () => setGetInfoEntry(first))}
-            {first && menu.entries.length === 1 && first.extension === 'zip' && (
-              <>
-                {divider('d-zip')}
-                {rowBtn('Open Archive / Extract…', () => setArchiveModal({ mode: 'extract', entry: first }))}
-                {rowBtn('Extract Here', () => {
-                  void wfClient
-                    .zipExtractWithOptions(first.path, {
-                      destDir: first.parentPath,
-                      strategy: 'replace',
-                      preservePaths: true,
-                    })
-                    .then((r) => {
-                      pushToast({ title: 'Extracted Here', body: `${r.extractedCount} file(s) extracted`, level: 'info' });
-                      void refresh();
-                    })
-                    .catch((err: unknown) => {
-                      pushToast({ title: 'Extract Failed', body: (err as { message?: string })?.message ?? String(err), level: 'error' });
-                      setArchiveModal({ mode: 'extract', entry: first });
-                    });
-                })}
-                {rowBtn(`Extract to "${first.name.replace(/\.zip$/i, '')}\\"`, () => {
-                  const destDir = `${first.parentPath}\\${first.name.replace(/\.zip$/i, '')}`;
-                  void wfClient
-                    .zipExtractWithOptions(first.path, {
-                      destDir,
-                      strategy: 'replace',
-                      preservePaths: true,
-                    })
-                    .then((r) => {
-                      pushToast({ title: 'Extraction Complete', body: `${r.extractedCount} file(s) → ${destDir}`, level: 'info' });
-                      void refresh();
-                    })
-                    .catch((err: unknown) => {
-                      pushToast({ title: 'Extract Failed', body: (err as { message?: string })?.message ?? String(err), level: 'error' });
-                      setArchiveModal({ mode: 'extract', entry: first });
-                    });
-                })}
-              </>
-            )}
-            {first && menu.entries.length === 1 && first.extension === 'pdf' && (
-              <>
-                {divider('d-pdf')}
-                {rowBtn('PDF Password / Security…', () => setPdfPasswordEntry(first))}
-              </>
-            )}
             {divider('d-1')}
             {first && menu.entries.length === 1 && rowBtn('Rename', () => startRename(first.path))}
             {menu.entries.length > 1 && rowBtn('Batch Rename…', () => setBatchRenameOpen(true))}
             {rowBtn('Copy', () => copyToClipboard('copy', paths))}
             {rowBtn('Cut', () => copyToClipboard('cut', paths))}
             {rowBtn('Compress to ZIP…', () => setArchiveModal({ mode: 'compress', entries: menu.entries }))}
-            {rowBtn('Quick Compress (.zip)', () => {
-              if (!first) return;
-              const outZip = `${first.parentPath}\\${menu.entries.length === 1 ? first.name : 'Archive'}.zip`;
-              void wfClient
-                .zipCompress(paths, outZip)
-                .then(() => {
-                  pushToast({ title: 'Archive Created', body: outZip, level: 'info' });
-                  void refresh();
-                })
-                .catch((err: unknown) => {
-                  pushToast({ title: 'Compress Failed', body: String(err), level: 'error' });
-                });
-            })}
             {divider('d-tags')}
             <div className="px-2.5 py-1.5 flex items-center gap-1.5">
               <span className="text-[11px] mr-1" style={{ color: 'var(--wf-text-muted)' }}>
@@ -314,13 +442,7 @@ export const ContextMenu: React.FC = () => {
                 {divider('d-native')}
                 {nativeItems.map((item) =>
                   rowBtn(item.label, () => {
-                    void wfClient.invokeNativeContextMenu(paths, item.verb).catch((err: unknown) => {
-                      pushToast({
-                        title: 'Action Failed',
-                        body: (err as { message?: string })?.message ?? String(err),
-                        level: 'error',
-                      });
-                    });
+                    void wfClient.invokeNativeContextMenu(paths, item.verb);
                   }),
                 )}
               </>

@@ -38,6 +38,7 @@ pub struct AppState {
     pub plugin_registry: Mutex<HashMap<String, PathBuf>>,
     pub sidecar: Arc<SidecarSupervisor>,
     pub initial_launch_target: Mutex<Option<LaunchTarget>>,
+    pub ctx_menu_payload: Mutex<Option<serde_json::Value>>,
 }
 
 #[tauri::command]
@@ -509,6 +510,135 @@ async fn wf_get_sidecar_status(state: State<'_, AppState>) -> Result<SidecarStat
 }
 
 #[tauri::command]
+fn wf_open_ctx_menu(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    payload: serde_json::Value,
+    client_x: f64,
+    client_y: f64,
+    width: f64,
+    height: f64,
+) -> Result<(), FsError> {
+    use tauri::{LogicalSize, PhysicalPosition};
+    *state
+        .ctx_menu_payload
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()) = Some(payload.clone());
+
+    let Some(main_win) = app.get_webview_window("main") else {
+        return Err(FsError::io("ctx-menu", "Main window not available"));
+    };
+    let Some(ctx_win) = app.get_webview_window("wf-ctx-menu") else {
+        return Err(FsError::io("ctx-menu", "Context menu window not available"));
+    };
+
+    let scale = main_win.scale_factor().unwrap_or(1.0);
+    let inner = main_win.inner_position().unwrap_or(PhysicalPosition::new(0, 0));
+    let raw_x = inner.x + (client_x * scale).round() as i32;
+    let raw_y = inner.y + (client_y * scale).round() as i32;
+    let phys_w = (width.max(200.0) * scale).round() as i32;
+    let phys_h = (height.max(60.0) * scale).round() as i32;
+
+    // Clamp against the monitor bounds (NOT the main window) so the menu can freely
+    // extend outside WinFinder while never going off-screen.
+    let (target_x, target_y) = if let Ok(Some(mon)) = main_win.current_monitor() {
+        let mp = mon.position();
+        let ms = mon.size();
+        let max_x = mp.x + ms.width as i32 - phys_w - 8;
+        let max_y = mp.y + ms.height as i32 - phys_h - 8;
+        let x = if raw_x + phys_w > mp.x + ms.width as i32 - 8 {
+            (raw_x - phys_w).max(mp.x + 8)
+        } else {
+            raw_x.clamp(mp.x + 8, max_x.max(mp.x + 8))
+        };
+        let y = if raw_y + phys_h > mp.y + ms.height as i32 - 8 {
+            (raw_y - phys_h).max(mp.y + 8)
+        } else {
+            raw_y.clamp(mp.y + 8, max_y.max(mp.y + 8))
+        };
+        (x, y)
+    } else {
+        (raw_x, raw_y)
+    };
+
+    let _ = ctx_win.set_size(LogicalSize::new(width.max(200.0), height.max(60.0)));
+    let _ = ctx_win.set_position(PhysicalPosition::new(target_x, target_y));
+    let _ = ctx_win.emit("ctx-menu://open", payload);
+    let _ = ctx_win.show();
+    let _ = ctx_win.set_focus();
+    Ok(())
+}
+
+#[tauri::command]
+fn wf_update_ctx_menu(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    payload: serde_json::Value,
+) -> Result<(), FsError> {
+    *state
+        .ctx_menu_payload
+        .lock()
+        .unwrap_or_else(|e| e.into_inner()) = Some(payload.clone());
+    if let Some(ctx_win) = app.get_webview_window("wf-ctx-menu") {
+        let _ = ctx_win.emit("ctx-menu://open", payload);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn wf_resize_ctx_menu(app: AppHandle, width: f64, height: f64) -> Result<(), FsError> {
+    use tauri::{LogicalSize, PhysicalPosition};
+    let Some(ctx_win) = app.get_webview_window("wf-ctx-menu") else {
+        return Ok(());
+    };
+    let scale = ctx_win.scale_factor().unwrap_or(1.0);
+    let clamped_w = width.clamp(220.0, 320.0);
+    let mut clamped_h = height.clamp(40.0, 760.0);
+
+    if let Ok(Some(mon)) = ctx_win.current_monitor() {
+        let mp = mon.position();
+        let ms = mon.size();
+        let max_mon_h = (ms.height as f64 / scale) - 16.0;
+        if clamped_h > max_mon_h {
+            clamped_h = max_mon_h.max(120.0);
+        }
+        let phys_h = (clamped_h * scale).round() as i32;
+        if let Ok(pos) = ctx_win.outer_position() {
+            let bottom = mp.y + ms.height as i32 - 8;
+            if pos.y + phys_h > bottom {
+                let new_y = (bottom - phys_h).max(mp.y + 8);
+                let _ = ctx_win.set_position(PhysicalPosition::new(pos.x, new_y));
+            }
+        }
+    }
+    let _ = ctx_win.set_size(LogicalSize::new(clamped_w, clamped_h));
+    Ok(())
+}
+
+#[tauri::command]
+fn wf_get_ctx_menu_payload(state: State<'_, AppState>) -> Option<serde_json::Value> {
+    state
+        .ctx_menu_payload
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+}
+
+#[tauri::command]
+fn wf_ctx_menu_select(app: AppHandle, action_id: Option<String>) -> Result<(), FsError> {
+    if let Some(ctx_win) = app.get_webview_window("wf-ctx-menu") {
+        let _ = ctx_win.hide();
+    }
+    if let Some(main_win) = app.get_webview_window("main") {
+        if let Some(id) = action_id {
+            let _ = main_win.emit("ctx-menu://action", id);
+        }
+        let _ = main_win.set_focus();
+    }
+    Ok(())
+}
+
+#[tauri::command]
 fn wf_apply_vibrancy(app: AppHandle, preference: String) {
     if let Some(win) = app.get_webview_window("main") {
         chrome::apply_window_vibrancy(&win, &preference);
@@ -628,6 +758,7 @@ pub fn run() {
             plugin_registry: Mutex::new(HashMap::new()),
             sidecar,
             initial_launch_target: Mutex::new(initial_launch_target),
+            ctx_menu_payload: Mutex::new(None),
         })
         .register_uri_scheme_protocol("wf-plugin", |ctx, request| {
             let app = ctx.app_handle();
@@ -668,6 +799,31 @@ pub fn run() {
         .setup(move |app| {
             if let Some(win) = app.get_webview_window("main") {
                 chrome::apply_window_vibrancy(&win, "acrylic-dark");
+            }
+            // Pre-create a hidden transparent popup window for the macOS context menu so it
+            // opens instantly and can float freely outside the WinFinder main window bounds.
+            if let Ok(ctx_win) = tauri::WebviewWindowBuilder::new(
+                app,
+                "wf-ctx-menu",
+                tauri::WebviewUrl::App("index.html?window=context-menu".into()),
+            )
+            .title("")
+            .decorations(false)
+            .transparent(true)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .shadow(false)
+            .resizable(false)
+            .visible(false)
+            .inner_size(252.0, 260.0)
+            .build()
+            {
+                let ctx_for_blur = ctx_win.clone();
+                ctx_win.on_window_event(move |ev| {
+                    if let tauri::WindowEvent::Focused(false) = ev {
+                        let _ = ctx_for_blur.hide();
+                    }
+                });
             }
             let handle = app.handle().clone();
             let rt_handle = tauri::async_runtime::handle();
@@ -725,6 +881,11 @@ pub fn run() {
             wf_save_settings,
             wf_load_settings,
             wf_get_sidecar_status,
+            wf_open_ctx_menu,
+            wf_update_ctx_menu,
+            wf_resize_ctx_menu,
+            wf_get_ctx_menu_payload,
+            wf_ctx_menu_select,
             wf_apply_vibrancy,
             wf_start_os_drag,
         ])

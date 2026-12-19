@@ -58,9 +58,9 @@ pub fn apply_window_vibrancy(window: &tauri::WebviewWindow, preference: &str) {
         // Keep tint alpha whisper-low so real wallpaper/apps behind WinFinder
         // diffuse softly through the glass like viewing something in white oil or deep water.
         let tint = if is_light {
-            (255, 255, 255, 10)
+            (255, 255, 255, 6)
         } else {
-            (16, 26, 40, 12)
+            (14, 24, 38, 8)
         };
 
         let _ = window_vibrancy::clear_mica(window);

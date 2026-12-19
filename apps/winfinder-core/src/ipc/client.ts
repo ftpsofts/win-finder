@@ -28,6 +28,17 @@ import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { testBridge } from './testBridge';
 
+export type CtxMenuItemPayload =
+  | { kind: 'item'; id: string; label: string; danger?: boolean; disabled?: boolean }
+  | { kind: 'sep'; id: string }
+  | { kind: 'tags'; idPrefix: string; clearId: string };
+
+export interface CtxMenuPayload {
+  themeId: string;
+  mode: 'light' | 'dark';
+  items: CtxMenuItemPayload[];
+}
+
 export interface LaunchTarget {
   dir: string;
   selectPath?: string;
@@ -276,6 +287,47 @@ export const wfClient = {
       return { pluginId: 'win32-shell-bridge', state: 'ready', restartCount: 0 };
     }
     return invoke<SidecarStatusEvent>('wf_get_sidecar_status');
+  },
+
+  async openCtxMenu(
+    payload: CtxMenuPayload,
+    clientX: number,
+    clientY: number,
+    width: number,
+    height: number,
+  ): Promise<void> {
+    if (!isTauriRuntime()) return;
+    return invoke<void>('wf_open_ctx_menu', { payload, clientX, clientY, width, height });
+  },
+
+  async updateCtxMenu(payload: CtxMenuPayload): Promise<void> {
+    if (!isTauriRuntime()) return;
+    return invoke<void>('wf_update_ctx_menu', { payload });
+  },
+
+  async resizeCtxMenu(width: number, height: number): Promise<void> {
+    if (!isTauriRuntime()) return;
+    return invoke<void>('wf_resize_ctx_menu', { width, height });
+  },
+
+  async getCtxMenuPayload(): Promise<CtxMenuPayload | null> {
+    if (!isTauriRuntime()) return null;
+    return invoke<CtxMenuPayload | null>('wf_get_ctx_menu_payload');
+  },
+
+  async selectCtxMenu(actionId: string | null): Promise<void> {
+    if (!isTauriRuntime()) return;
+    return invoke<void>('wf_ctx_menu_select', { actionId });
+  },
+
+  async onCtxMenuOpen(handler: (payload: CtxMenuPayload) => void): Promise<() => void> {
+    if (!isTauriRuntime()) return () => {};
+    return listen<CtxMenuPayload>('ctx-menu://open', (e) => handler(e.payload));
+  },
+
+  async onCtxMenuAction(handler: (actionId: string) => void): Promise<() => void> {
+    if (!isTauriRuntime()) return () => {};
+    return listen<string>('ctx-menu://action', (e) => handler(e.payload));
   },
 
   async applyVibrancy(preference: string): Promise<void> {
