@@ -196,7 +196,7 @@ export class InMemoryTestBridge {
 
   getSystemInfo(): SystemInfo {
     return {
-      appVersion: '0.1.4',
+      appVersion: '0.1.5',
       tauriVersion: '2.x (test-bridge)',
       platformTier: 'win11',
       osName: 'windows',

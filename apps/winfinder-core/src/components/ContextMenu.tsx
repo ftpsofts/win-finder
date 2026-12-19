@@ -42,6 +42,7 @@ export const ContextMenu: React.FC = () => {
   const [pluginItems, setPluginItems] = useState<MergedPluginMenuItem[]>([]);
   const [nativeItems, setNativeItems] = useState<NativeMenuItem[]>([]);
   const actionsRef = useRef<Map<string, () => void>>(new Map());
+  const floatingOpenRef = useRef(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number; origin: string }>({
     left: 8,
@@ -49,12 +50,14 @@ export const ContextMenu: React.FC = () => {
     origin: 'top left',
   });
 
-  // Listen for clicks returned from the floating `wf-ctx-menu` OS window.
+  // Listen for clicks returned from the floating `wf-ctx-menu` OS window,
+  // and close it immediately on any pointer click inside the main window.
   useEffect(() => {
     if (!isTauriRuntime()) return;
     let unlisten: (() => void) | null = null;
     void wfClient
       .onCtxMenuAction((actionId) => {
+        floatingOpenRef.current = false;
         const fn = actionsRef.current.get(actionId);
         actionsRef.current.clear();
         fn?.();
@@ -62,8 +65,15 @@ export const ContextMenu: React.FC = () => {
       .then((fn) => {
         unlisten = fn;
       });
+    const onPointerDown = () => {
+      if (!floatingOpenRef.current) return;
+      floatingOpenRef.current = false;
+      void wfClient.hideCtxMenu();
+    };
+    window.addEventListener('pointerdown', onPointerDown, true);
     return () => {
       unlisten?.();
+      window.removeEventListener('pointerdown', onPointerDown, true);
     };
   }, []);
 
@@ -242,6 +252,7 @@ export const ContextMenu: React.FC = () => {
     if (isTauriRuntime()) {
       const initial = buildPayload([], []);
       actionsRef.current = initial.actionMap;
+      floatingOpenRef.current = true;
       close();
       void wfClient.openCtxMenu(initial.payload, menu.x, menu.y, initial.width, initial.height);
 
@@ -350,6 +361,9 @@ export const ContextMenu: React.FC = () => {
   return (
     <div
       className="fixed inset-0 z-50"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
       onClick={close}
       onContextMenu={(e) => {
         e.preventDefault();

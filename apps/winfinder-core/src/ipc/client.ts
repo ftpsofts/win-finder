@@ -320,6 +320,16 @@ export const wfClient = {
     return invoke<void>('wf_ctx_menu_select', { actionId });
   },
 
+  async hideCtxMenu(): Promise<void> {
+    if (!isTauriRuntime()) return;
+    return invoke<void>('wf_hide_ctx_menu');
+  },
+
+  async startWindowDrag(): Promise<void> {
+    if (!isTauriRuntime()) return;
+    return invoke<void>('wf_start_window_drag');
+  },
+
   async onCtxMenuOpen(handler: (payload: CtxMenuPayload) => void): Promise<() => void> {
     if (!isTauriRuntime()) return () => {};
     return listen<CtxMenuPayload>('ctx-menu://open', (e) => handler(e.payload));

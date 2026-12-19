@@ -46,11 +46,16 @@ export const ContextMenuWindow: React.FC = () => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') void wfClient.selectCtxMenu(null);
     };
+    const onBlur = () => {
+      void wfClient.hideCtxMenu();
+    };
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('blur', onBlur);
 
     return () => {
       unlisten?.();
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('blur', onBlur);
     };
   }, []);
 
@@ -80,6 +85,11 @@ export const ContextMenuWindow: React.FC = () => {
     <div
       className="w-full h-full flex items-start justify-start px-3 pt-2 pb-3.5"
       style={{ background: 'transparent' }}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) {
+          void wfClient.selectCtxMenu(null);
+        }
+      }}
       onContextMenu={(e) => {
         e.preventDefault();
         void wfClient.selectCtxMenu(null);

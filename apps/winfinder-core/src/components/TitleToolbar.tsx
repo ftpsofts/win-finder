@@ -17,8 +17,12 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { useAppStore } from '../stores/useAppStore';
+import { isTauriRuntime, wfClient } from '../ipc/client';
 import { WindowControls } from './WindowControls';
 import type { SortField, ViewMode } from '@winfinder/shared-types';
+
+const isDragTarget = (target: EventTarget | null): boolean =>
+  target instanceof Element && !target.closest('button, input, select, option, textarea, a, [data-no-drag]');
 
 const VIEW_ITEMS: Array<{ mode: ViewMode; label: string; icon: React.ReactNode }> = [
   { mode: 'icon', label: 'Icon View', icon: <LayoutGrid size={14} /> },
@@ -45,11 +49,46 @@ export const TitleToolbar: React.FC = () => {
   const createNewFolder = useAppStore((s) => s.createNewFolder);
   const setSettingsOpen = useAppStore((s) => s.setSettingsOpen);
   const setAboutOpen = useAppStore((s) => s.setAboutOpen);
+  const setMaximized = useAppStore((s) => s.setMaximized);
 
   const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (searchFocusNonce > 0) searchRef.current?.focus();
   }, [searchFocusNonce]);
+
+  const handleHeaderMouseDown = (e: React.MouseEvent<HTMLElement>) => {
+    if (e.button !== 0 || e.detail !== 1 || !isTauriRuntime() || !isDragTarget(e.target)) return;
+    const startX = e.clientX;
+    const startY = e.clientY;
+    let started = false;
+
+    const cleanup = () => {
+      window.removeEventListener('mousemove', onMove, true);
+      window.removeEventListener('mouseup', cleanup, true);
+      window.removeEventListener('blur', cleanup);
+    };
+
+    const onMove = (ev: MouseEvent) => {
+      if (started) return;
+      if ((ev.buttons & 1) === 0) {
+        cleanup();
+        return;
+      }
+      if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < 4) return;
+      started = true;
+      cleanup();
+      void wfClient.startWindowDrag();
+    };
+
+    window.addEventListener('mousemove', onMove, true);
+    window.addEventListener('mouseup', cleanup, true);
+    window.addEventListener('blur', cleanup);
+  };
+
+  const handleHeaderDoubleClick = (e: React.MouseEvent<HTMLElement>) => {
+    if (e.button !== 0 || !isTauriRuntime() || !isDragTarget(e.target)) return;
+    void wfClient.window.toggleMaximize().then(setMaximized);
+  };
 
   const controlsLeft = activeTheme.layout.controlsPosition === 'left';
   const canBack = tab.historyIndex > 0;
@@ -70,12 +109,13 @@ export const TitleToolbar: React.FC = () => {
   return (
     <header
       data-testid="toolbar"
-      data-tauri-drag-region
+      onMouseDown={handleHeaderMouseDown}
+      onDoubleClick={handleHeaderDoubleClick}
       className="wf-toolbar flex items-center gap-2 px-3 shrink-0"
     >
       {controlsLeft && <WindowControls />}
 
-      <div className="flex items-center gap-1 shrink-0" data-tauri-drag-region="false">
+      <div className="flex items-center gap-1 shrink-0" data-no-drag>
         <button
           type="button"
           title="Toggle Sidebar"
@@ -114,7 +154,6 @@ export const TitleToolbar: React.FC = () => {
 
       <div
         className="wf-font-display text-[16px] font-semibold truncate min-w-0 flex-1 px-1.5"
-        data-tauri-drag-region
         style={{ color: 'var(--wf-text-primary)' }}
       >
         {tab.title}
@@ -122,6 +161,7 @@ export const TitleToolbar: React.FC = () => {
 
       {/* View Switcher with sliding active pill */}
       <div
+        data-no-drag
         className="flex items-center p-0.5 shrink-0 relative"
         style={{
           background: 'var(--wf-bg-hover)',
@@ -169,7 +209,7 @@ export const TitleToolbar: React.FC = () => {
       </div>
 
       {/* Sort Selector */}
-      <div className="flex items-center gap-1 shrink-0">
+      <div data-no-drag className="flex items-center gap-1 shrink-0">
         <SlidersHorizontal size={13} style={{ color: 'var(--wf-icon-secondary)' }} />
         <select
           aria-label="Sort by"
@@ -191,7 +231,7 @@ export const TitleToolbar: React.FC = () => {
       </div>
 
       {/* Action Buttons */}
-      <div className="flex items-center gap-0.5 shrink-0">
+      <div data-no-drag className="flex items-center gap-0.5 shrink-0">
         <button
           type="button"
           title="New Folder (Ctrl+Shift+N)"
@@ -249,6 +289,7 @@ export const TitleToolbar: React.FC = () => {
 
       {/* Search */}
       <div
+        data-no-drag
         className="flex items-center gap-1.5 px-2 py-1 shrink-0 w-40"
         style={{
           background: 'var(--wf-bg-hover)',

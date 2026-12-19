@@ -648,6 +648,62 @@ fn wf_ctx_menu_select(app: AppHandle, action_id: Option<String>) -> Result<(), F
 }
 
 #[tauri::command]
+fn wf_hide_ctx_menu(app: AppHandle) {
+    if let Some(ctx_win) = app.get_webview_window("wf-ctx-menu") {
+        if ctx_win.is_visible().unwrap_or(false) {
+            let _ = ctx_win.hide();
+        }
+    }
+}
+
+#[tauri::command]
+fn wf_start_window_drag(app: AppHandle) {
+    let Some(win) = app.get_webview_window("main") else {
+        return;
+    };
+    #[cfg(windows)]
+    {
+        use std::ffi::c_void;
+        use windows::Win32::Foundation::{HWND, LPARAM, POINT, WPARAM};
+        use windows::Win32::UI::Input::KeyboardAndMouse::{
+            GetAsyncKeyState, ReleaseCapture, VK_LBUTTON, VK_RBUTTON,
+        };
+        use windows::Win32::UI::WindowsAndMessaging::{
+            GetCursorPos, GetSystemMetrics, PostMessageW, HTCAPTION, SM_SWAPBUTTON, WM_NCLBUTTONDOWN,
+        };
+        let btn = if unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0 {
+            VK_RBUTTON
+        } else {
+            VK_LBUTTON
+        };
+        // Never enter Windows' modal move loop unless the primary button is physically held down.
+        let pressed = unsafe { (GetAsyncKeyState(btn.0 as i32) as u16) & 0x8000 != 0 };
+        if !pressed {
+            return;
+        }
+        let Ok(raw_hwnd) = win.hwnd() else {
+            return;
+        };
+        let mut pos = POINT::default();
+        if unsafe { GetCursorPos(&mut pos) }.is_err() {
+            return;
+        }
+        // Pack screen coords as MAKELPARAM(x, y); tao 0.33 passes a stack pointer here.
+        let lparam =
+            LPARAM(((pos.y as i16 as u16 as isize) << 16) | (pos.x as i16 as u16 as isize));
+        let hwnd = HWND(raw_hwnd.0 as *mut c_void);
+        unsafe {
+            let _ = ReleaseCapture();
+            let _ = PostMessageW(hwnd, WM_NCLBUTTONDOWN, WPARAM(HTCAPTION as usize), lparam);
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = win.start_dragging();
+    }
+}
+
+#[tauri::command]
 fn wf_apply_vibrancy(app: AppHandle, preference: String) {
     if let Some(win) = app.get_webview_window("main") {
         chrome::apply_window_vibrancy(&win, &preference);
@@ -896,6 +952,8 @@ pub fn run() {
             wf_resize_ctx_menu,
             wf_get_ctx_menu_payload,
             wf_ctx_menu_select,
+            wf_hide_ctx_menu,
+            wf_start_window_drag,
             wf_apply_vibrancy,
             wf_start_os_drag,
         ])
