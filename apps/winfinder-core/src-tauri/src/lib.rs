@@ -664,38 +664,111 @@ fn wf_start_window_drag(app: AppHandle) {
     #[cfg(windows)]
     {
         use std::ffi::c_void;
-        use windows::Win32::Foundation::{HWND, LPARAM, POINT, WPARAM};
+        use std::sync::atomic::{AtomicBool, Ordering};
+        use windows::Win32::Foundation::{HWND, POINT, RECT};
         use windows::Win32::UI::Input::KeyboardAndMouse::{
-            GetAsyncKeyState, ReleaseCapture, VK_LBUTTON, VK_RBUTTON,
+            GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON,
         };
         use windows::Win32::UI::WindowsAndMessaging::{
-            GetCursorPos, GetSystemMetrics, PostMessageW, HTCAPTION, SM_SWAPBUTTON, WM_NCLBUTTONDOWN,
+            GetCursorPos, GetSystemMetrics, GetWindowRect, IsWindow, IsZoomed, SetWindowPos,
+            ShowWindow, SM_SWAPBUTTON, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE,
+            SWP_NOZORDER, SW_RESTORE,
         };
+
+        static DRAG_ACTIVE: AtomicBool = AtomicBool::new(false);
+        struct DragGuard;
+        impl Drop for DragGuard {
+            fn drop(&mut self) {
+                DRAG_ACTIVE.store(false, Ordering::Release);
+            }
+        }
+
         let btn = if unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0 {
             VK_RBUTTON
         } else {
             VK_LBUTTON
         };
-        // Never enter Windows' modal move loop unless the primary button is physically held down.
-        let pressed = unsafe { (GetAsyncKeyState(btn.0 as i32) as u16) & 0x8000 != 0 };
-        if !pressed {
+        let is_down = move || unsafe { (GetAsyncKeyState(btn.0 as i32) as u16) & 0x8000 != 0 };
+        if !is_down() {
             return;
         }
+        if DRAG_ACTIVE
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .is_err()
+        {
+            return;
+        }
+
         let Ok(raw_hwnd) = win.hwnd() else {
+            DRAG_ACTIVE.store(false, Ordering::Release);
             return;
         };
-        let mut pos = POINT::default();
-        if unsafe { GetCursorPos(&mut pos) }.is_err() {
+        let hwnd_val = raw_hwnd.0 as isize;
+        let hwnd = HWND(hwnd_val as *mut c_void);
+
+        let mut start_cursor = POINT::default();
+        let mut rect = RECT::default();
+        if unsafe { GetCursorPos(&mut start_cursor) }.is_err()
+            || unsafe { GetWindowRect(hwnd, &mut rect) }.is_err()
+        {
+            DRAG_ACTIVE.store(false, Ordering::Release);
             return;
         }
-        // Pack screen coords as MAKELPARAM(x, y); tao 0.33 passes a stack pointer here.
-        let lparam =
-            LPARAM(((pos.y as i16 as u16 as isize) << 16) | (pos.x as i16 as u16 as isize));
-        let hwnd = HWND(raw_hwnd.0 as *mut c_void);
-        unsafe {
-            let _ = ReleaseCapture();
-            let _ = PostMessageW(hwnd, WM_NCLBUTTONDOWN, WPARAM(HTCAPTION as usize), lparam);
-        }
+
+        // Restore maximized window proportionally under the cursor before tracking.
+        let (start_x, start_y) = if unsafe { IsZoomed(hwnd) }.as_bool() {
+            let max_w = (rect.right - rect.left).max(1) as f64;
+            let ratio = ((start_cursor.x - rect.left) as f64 / max_w).clamp(0.1, 0.9);
+            let _ = unsafe { ShowWindow(hwnd, SW_RESTORE) };
+            let mut restored = RECT::default();
+            if unsafe { GetWindowRect(hwnd, &mut restored) }.is_ok() {
+                let rw = (restored.right - restored.left) as f64;
+                (
+                    start_cursor.x - (rw * ratio).round() as i32,
+                    start_cursor.y - 20,
+                )
+            } else {
+                (rect.left, rect.top)
+            }
+        } else {
+            (rect.left, rect.top)
+        };
+
+        // Direct cursor-tracking loop avoids WebView2 eating WM_MOUSEMOVE/WM_LBUTTONUP
+        // from DefWindowProcW's modal WM_NCLBUTTONDOWN move loop.
+        std::thread::spawn(move || {
+            let _guard = DragGuard;
+            let hwnd = HWND(hwnd_val as *mut c_void);
+            let mut last_x = i32::MIN;
+            let mut last_y = i32::MIN;
+            loop {
+                if !is_down() || !unsafe { IsWindow(hwnd) }.as_bool() {
+                    break;
+                }
+                let mut cur = POINT::default();
+                if unsafe { GetCursorPos(&mut cur) }.is_err() {
+                    break;
+                }
+                let nx = start_x + (cur.x - start_cursor.x);
+                let ny = start_y + (cur.y - start_cursor.y);
+                if nx != last_x || ny != last_y {
+                    last_x = nx;
+                    last_y = ny;
+                    let _ = unsafe {
+                        SetWindowPos(
+                            hwnd,
+                            HWND::default(),
+                            nx,
+                            ny,
+                            0,
+                            0,
+                            SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
+                        )
+                    };
+                }
+                std::thread::sleep(Duration::from_millis(8));
+            }
+        });
     }
     #[cfg(not(windows))]
     {
