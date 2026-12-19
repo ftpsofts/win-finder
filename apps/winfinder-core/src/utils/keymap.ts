@@ -28,6 +28,7 @@ export type KeyAction =
   | 'deletePermanent'
   | 'undo'
   | 'redo'
+  | 'refresh'
   | 'escape';
 
 export function isEditableTarget(target: EventTarget | null): boolean {
@@ -45,9 +46,12 @@ export function matchKeyAction(
   const key = e.key.toLowerCase();
 
   if (key === 'escape') return 'escape';
+  // Intercept F5 before input checks so WebView never reloads the whole app back to Home.
+  if (e.key === 'F5' && !e.altKey) return 'refresh';
 
   // Global modifier shortcuts (allowed even when navigating lists)
   if (mod && !e.altKey) {
+    if (key === 'r' && !e.shiftKey) return 'refresh';
     if (key === 't' && !e.shiftKey) return 'newTab';
     if (key === 'w' && !e.shiftKey) return 'closeTab';
     if (key === 'tab') return e.shiftKey ? 'prevTab' : 'nextTab';

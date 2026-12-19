@@ -180,3 +180,17 @@ export function nextKeepBothName(existingNames: Set<string>, desired: string): s
   }
   return `${stem} (copy)${ext}`;
 }
+
+export const ICON_SIZE_MIN = 56;
+export const ICON_SIZE_MAX = 160;
+
+export function computeWheelIconSize(
+  current: number,
+  deltaY: number,
+  deltaMode: number,
+  min = ICON_SIZE_MIN,
+  max = ICON_SIZE_MAX,
+): number {
+  const pxDelta = deltaMode === 1 ? deltaY * 16 : deltaMode === 2 ? deltaY * 120 : deltaY;
+  return Math.max(min, Math.min(max, current - pxDelta * 0.12));
+}

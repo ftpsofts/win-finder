@@ -1,7 +1,7 @@
 use lru::LruCache;
 use notify::{Event, RecommendedWatcher, RecursiveMode, Watcher};
 use std::collections::{HashMap, HashSet};
-use std::io::{Read, Write};
+use std::io::Write;
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -10,10 +10,12 @@ use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 use walkdir::WalkDir;
 use winfinder_shared_types::{
-    normalize_cache_path, FsChangeEvent, FsError, MetadataStore, ThumbnailPayload, ZipEntryInfo,
+    next_keep_both_path, normalize_cache_path, ConflictStrategy, FsChangeEvent, FsError,
+    MetadataStore, ThumbnailPayload, ZipCompressOptions, ZipEntryInfo, ZipExtractOptions,
+    ZipExtractReport, ZipInspectResult, ZipTestFailure, ZipTestReport,
 };
 use zip::write::SimpleFileOptions;
-use zip::{CompressionMethod, ZipArchive, ZipWriter};
+use zip::{AesMode, CompressionMethod, ZipArchive, ZipWriter};
 
 /// Tracks one active CancellationToken per tab so rapid folder navigation cancels stale listings.
 #[derive(Debug, Default)]
@@ -147,7 +149,24 @@ impl ThumbnailLruCache {
 pub struct DebouncedWatcher {
     watcher: Mutex<Option<RecommendedWatcher>>,
     watched: Mutex<HashMap<PathBuf, usize>>,
+    by_owner: Mutex<HashMap<String, PathBuf>>,
     debounce_ms: u64,
+}
+
+fn is_same_or_descendant(candidate: &Path, root: &Path) -> bool {
+    let raw_r = root.to_string_lossy();
+    let raw_c = candidate.to_string_lossy();
+    let c_norm = normalize_cache_path(&raw_c);
+    let r_norm = normalize_cache_path(&raw_r);
+    let c = c_norm.trim_end_matches('/');
+    let r = r_norm.trim_end_matches('/');
+    if r.is_empty() {
+        return r_norm.starts_with('/') && c_norm.starts_with('/');
+    }
+    if c == r {
+        return true;
+    }
+    c.strip_prefix(r).is_some_and(|rest| rest.starts_with('/'))
 }
 
 impl DebouncedWatcher {
@@ -155,6 +174,7 @@ impl DebouncedWatcher {
         Self {
             watcher: Mutex::new(None),
             watched: Mutex::new(HashMap::new()),
+            by_owner: Mutex::new(HashMap::new()),
             debounce_ms: debounce_ms.clamp(50, 100),
         }
     }
@@ -264,61 +284,369 @@ impl DebouncedWatcher {
             }
         }
     }
+
+    /// Replaces the directory watch owned by `owner` (e.g., a tab ID) so visited
+    /// folders are released on navigation instead of keeping OS handles open forever.
+    pub fn watch_for_owner(&self, owner: &str, path: &str) -> Result<(), FsError> {
+        let next = PathBuf::from(path);
+        if !next.exists() {
+            return Err(FsError::not_found(path));
+        }
+        let prev = {
+            let mut owners = self.by_owner.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(existing) = owners.get(owner) {
+                if normalize_cache_path(&existing.to_string_lossy())
+                    == normalize_cache_path(path)
+                {
+                    return Ok(());
+                }
+            }
+            owners.insert(owner.to_string(), next)
+        };
+        if let Some(old_path) = prev {
+            self.unwatch(&old_path.to_string_lossy());
+        }
+        if let Err(e) = self.watch(path) {
+            self.by_owner
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .remove(owner);
+            return Err(e);
+        }
+        Ok(())
+    }
+
+    /// Releases every watch at or below `root` so Windows allows renaming, moving,
+    /// or deleting the directory. Returns the removed `(owner, path)` entries.
+    pub fn unwatch_subtree(&self, root: &str) -> Vec<(String, String)> {
+        let root_path = Path::new(root);
+        let removed_owners: Vec<(String, String)> = {
+            let mut owners = self.by_owner.lock().unwrap_or_else(|e| e.into_inner());
+            let keys: Vec<String> = owners
+                .iter()
+                .filter(|(_, p)| is_same_or_descendant(p, root_path))
+                .map(|(k, _)| k.clone())
+                .collect();
+            keys.into_iter()
+                .filter_map(|k| {
+                    owners
+                        .remove(&k)
+                        .map(|p| (k, p.to_string_lossy().to_string()))
+                })
+                .collect()
+        };
+
+        let mut refs = self.watched.lock().unwrap_or_else(|e| e.into_inner());
+        let paths_to_drop: Vec<PathBuf> = refs
+            .keys()
+            .filter(|p| is_same_or_descendant(p, root_path))
+            .cloned()
+            .collect();
+        if !paths_to_drop.is_empty() {
+            if let Some(w) = self.watcher.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+                for p in &paths_to_drop {
+                    refs.remove(p);
+                    let _ = w.unwatch(p);
+                }
+            } else {
+                for p in &paths_to_drop {
+                    refs.remove(p);
+                }
+            }
+        }
+        removed_owners
+    }
 }
 
-/// Safe ZIP inspection, extraction (with zip-slip protection), and compression.
-pub fn zip_list(zip_path: &str) -> Result<Vec<ZipEntryInfo>, FsError> {
+/// Full-featured ZIP inspection, extraction (password, selective, conflict policy, flatten,
+/// zip-slip protection), integrity testing, and compression (Store/Deflate/BZip2/Zstd, levels,
+/// AES-256 password encryption, exclusions, comments).
+pub fn zip_inspect(zip_path: &str) -> Result<ZipInspectResult, FsError> {
     let file = std::fs::File::open(zip_path).map_err(|e| FsError::from_io_error(zip_path, e))?;
     let mut archive = ZipArchive::new(file).map_err(|e| FsError::io(zip_path, e))?;
+    let comment = String::from_utf8_lossy(archive.comment()).to_string();
     let mut entries = Vec::with_capacity(archive.len());
+    let mut total_uncompressed = 0u64;
+    let mut total_compressed = 0u64;
+    let mut has_encrypted = false;
+
     for i in 0..archive.len() {
-        let entry = archive.by_index(i).map_err(|e| FsError::io(zip_path, e))?;
+        let entry = archive.by_index_raw(i).map_err(|e| FsError::io(zip_path, e))?;
+        let encrypted = entry.encrypted();
+        if encrypted {
+            has_encrypted = true;
+        }
+        total_uncompressed = total_uncompressed.saturating_add(entry.size());
+        total_compressed = total_compressed.saturating_add(entry.compressed_size());
+        let modified = entry.last_modified().map(|dt| {
+            format!(
+                "{:04}-{:02}-{:02} {:02}:{:02}",
+                dt.year(),
+                dt.month(),
+                dt.day(),
+                dt.hour(),
+                dt.minute()
+            )
+        });
         entries.push(ZipEntryInfo {
             name: entry.name().to_string(),
             size_bytes: entry.size(),
             compressed_bytes: entry.compressed_size(),
             is_dir: entry.is_dir(),
+            encrypted,
+            method: format!("{:?}", entry.compression()),
+            crc32: entry.crc32(),
+            modified,
         });
     }
-    Ok(entries)
+
+    let entry_count = entries.len();
+    Ok(ZipInspectResult {
+        path: zip_path.to_string(),
+        comment,
+        entry_count,
+        total_uncompressed,
+        total_compressed,
+        has_encrypted,
+        entries,
+    })
+}
+
+pub fn zip_list(zip_path: &str) -> Result<Vec<ZipEntryInfo>, FsError> {
+    Ok(zip_inspect(zip_path)?.entries)
+}
+
+fn map_zip_read_err(zip_path: &str, err: zip::result::ZipError) -> FsError {
+    match err {
+        zip::result::ZipError::InvalidPassword => {
+            FsError::access_denied(zip_path, "Wrong password for encrypted archive", false)
+        }
+        other => FsError::io(zip_path, other),
+    }
+}
+
+pub fn zip_extract_with_options(
+    zip_path: &str,
+    options: &ZipExtractOptions,
+) -> Result<ZipExtractReport, FsError> {
+    let file = std::fs::File::open(zip_path).map_err(|e| FsError::from_io_error(zip_path, e))?;
+    let mut archive = ZipArchive::new(file).map_err(|e| FsError::io(zip_path, e))?;
+    let dest = Path::new(&options.dest_dir);
+    std::fs::create_dir_all(dest).map_err(|e| FsError::from_io_error(&options.dest_dir, e))?;
+    let canonical_dest =
+        std::fs::canonicalize(dest).map_err(|e| FsError::from_io_error(&options.dest_dir, e))?;
+
+    let selected: Option<HashSet<&str>> = options
+        .selected_entries
+        .as_ref()
+        .filter(|list| !list.is_empty())
+        .map(|list| list.iter().map(|s| s.as_str()).collect());
+    let pw_bytes = options
+        .password
+        .as_deref()
+        .filter(|s| !s.is_empty())
+        .map(|s| s.as_bytes());
+
+    let mut extracted_count = 0usize;
+    let mut skipped_count = 0usize;
+    let mut renamed_count = 0usize;
+
+    for i in 0..archive.len() {
+        let mut entry = match pw_bytes {
+            Some(pw) => archive.by_index_decrypt(i, pw),
+            None => archive.by_index(i),
+        }
+        .map_err(|e| map_zip_read_err(zip_path, e))?;
+
+        let entry_name = entry.name().to_string();
+        if let Some(ref set) = selected {
+            if !set.contains(entry_name.as_str()) {
+                continue;
+            }
+        }
+
+        let Some(safe_name) = entry.enclosed_name().map(|p| p.to_path_buf()) else {
+            return Err(FsError::invalid_path(&entry_name, "Zip-slip path rejected"));
+        };
+
+        if entry.is_dir() {
+            if options.preserve_paths {
+                let out_path = canonical_dest.join(safe_name);
+                std::fs::create_dir_all(&out_path)
+                    .map_err(|e| FsError::from_io_error(out_path.to_string_lossy(), e))?;
+            }
+            continue;
+        }
+
+        let raw_out = if options.preserve_paths {
+            canonical_dest.join(safe_name)
+        } else {
+            let Some(fname) = safe_name.file_name() else {
+                continue;
+            };
+            canonical_dest.join(fname)
+        };
+
+        let out_path = if raw_out.exists() {
+            match options.strategy {
+                ConflictStrategy::Skip => {
+                    skipped_count += 1;
+                    continue;
+                }
+                ConflictStrategy::KeepBoth => {
+                    renamed_count += 1;
+                    next_keep_both_path(&raw_out)
+                }
+                ConflictStrategy::Ask | ConflictStrategy::Replace => raw_out,
+            }
+        } else {
+            raw_out
+        };
+
+        if let Some(parent) = out_path.parent() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| FsError::from_io_error(parent.to_string_lossy(), e))?;
+        }
+        let mut out_file = std::fs::File::create(&out_path)
+            .map_err(|e| FsError::from_io_error(out_path.to_string_lossy(), e))?;
+        std::io::copy(&mut entry, &mut out_file)
+            .map_err(|e| FsError::from_io_error(out_path.to_string_lossy(), e))?;
+        extracted_count += 1;
+    }
+
+    Ok(ZipExtractReport {
+        extracted_count,
+        skipped_count,
+        renamed_count,
+        dest_dir: options.dest_dir.clone(),
+    })
 }
 
 pub fn zip_extract(zip_path: &str, dest_dir: &str) -> Result<(), FsError> {
-    let file = std::fs::File::open(zip_path).map_err(|e| FsError::from_io_error(zip_path, e))?;
-    let mut archive = ZipArchive::new(file).map_err(|e| FsError::io(zip_path, e))?;
-    let dest = Path::new(dest_dir);
-    std::fs::create_dir_all(dest).map_err(|e| FsError::from_io_error(dest_dir, e))?;
-    let canonical_dest =
-        std::fs::canonicalize(dest).map_err(|e| FsError::from_io_error(dest_dir, e))?;
-
-    for i in 0..archive.len() {
-        let mut entry = archive.by_index(i).map_err(|e| FsError::io(zip_path, e))?;
-        let Some(safe_name) = entry.enclosed_name().map(|p| p.to_path_buf()) else {
-            return Err(FsError::invalid_path(entry.name(), "Zip-slip path rejected"));
-        };
-        let out_path = canonical_dest.join(safe_name);
-        if entry.is_dir() {
-            std::fs::create_dir_all(&out_path)
-                .map_err(|e| FsError::from_io_error(out_path.to_string_lossy(), e))?;
-        } else {
-            if let Some(parent) = out_path.parent() {
-                std::fs::create_dir_all(parent)
-                    .map_err(|e| FsError::from_io_error(parent.to_string_lossy(), e))?;
-            }
-            let mut out_file = std::fs::File::create(&out_path)
-                .map_err(|e| FsError::from_io_error(out_path.to_string_lossy(), e))?;
-            std::io::copy(&mut entry, &mut out_file)
-                .map_err(|e| FsError::from_io_error(out_path.to_string_lossy(), e))?;
-        }
-    }
+    zip_extract_with_options(
+        zip_path,
+        &ZipExtractOptions {
+            dest_dir: dest_dir.to_string(),
+            password: None,
+            selected_entries: None,
+            strategy: ConflictStrategy::Replace,
+            preserve_paths: true,
+        },
+    )?;
     Ok(())
 }
 
-pub fn zip_compress(sources: &[String], output_zip: &str) -> Result<(), FsError> {
+pub fn zip_test(zip_path: &str, password: Option<&str>) -> Result<ZipTestReport, FsError> {
+    let file = std::fs::File::open(zip_path).map_err(|e| FsError::from_io_error(zip_path, e))?;
+    let mut archive = ZipArchive::new(file).map_err(|e| FsError::io(zip_path, e))?;
+    let pw_bytes = password.filter(|s| !s.is_empty()).map(|s| s.as_bytes());
+    let total_entries = archive.len();
+    let mut ok_count = 0usize;
+    let mut failed_entries = Vec::new();
+
+    for i in 0..total_entries {
+        let opened = match pw_bytes {
+            Some(pw) => archive.by_index_decrypt(i, pw),
+            None => archive.by_index(i),
+        };
+        match opened {
+            Ok(mut entry) => {
+                let name = entry.name().to_string();
+                if entry.is_dir() {
+                    ok_count += 1;
+                    continue;
+                }
+                match std::io::copy(&mut entry, &mut std::io::sink()) {
+                    Ok(_) => ok_count += 1,
+                    Err(e) => failed_entries.push(ZipTestFailure {
+                        name,
+                        error: e.to_string(),
+                    }),
+                }
+            }
+            Err(e) => {
+                let err_msg = match e {
+                    zip::result::ZipError::InvalidPassword => "Wrong or missing password".to_string(),
+                    other => other.to_string(),
+                };
+                failed_entries.push(ZipTestFailure {
+                    name: format!("entry #{i}"),
+                    error: err_msg,
+                });
+            }
+        }
+    }
+
+    Ok(ZipTestReport {
+        total_entries,
+        ok_count,
+        failed_entries,
+    })
+}
+
+fn should_exclude_path(rel: &str, patterns: &[String]) -> bool {
+    if patterns.is_empty() {
+        return false;
+    }
+    let rel_lower = rel.to_ascii_lowercase();
+    let base = rel_lower.rsplit('/').next().unwrap_or(&rel_lower);
+    for raw in patterns {
+        let pat = raw.trim().to_ascii_lowercase();
+        if pat.is_empty() {
+            continue;
+        }
+        if let Some(ext_pat) = pat.strip_prefix("*.") {
+            if base.ends_with(&format!(".{ext_pat}")) {
+                return true;
+            }
+        } else if base == pat
+            || rel_lower.split('/').any(|seg| seg == pat)
+            || rel_lower.contains(&pat)
+        {
+            return true;
+        }
+    }
+    false
+}
+
+pub fn zip_compress_with_options(
+    sources: &[String],
+    opts: &ZipCompressOptions,
+) -> Result<(), FsError> {
+    let output_zip = &opts.output_zip;
     let out_file =
         std::fs::File::create(output_zip).map_err(|e| FsError::from_io_error(output_zip, e))?;
     let mut writer = ZipWriter::new(out_file);
-    let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+
+    let level = opts.level.clamp(0, 9);
+    let method = match opts.method.to_ascii_lowercase().as_str() {
+        "store" | "stored" | "none" => CompressionMethod::Stored,
+        "bzip2" | "bz2" => CompressionMethod::Bzip2,
+        "zstd" => CompressionMethod::Zstd,
+        _ => {
+            if level == 0 {
+                CompressionMethod::Stored
+            } else {
+                CompressionMethod::Deflated
+            }
+        }
+    };
+    let zstd_level = (level * 2).clamp(1, 19);
+    let effective_level = match method {
+        CompressionMethod::Stored => None,
+        CompressionMethod::Zstd => Some(zstd_level),
+        _ => Some(level),
+    };
+
+    let mut options = SimpleFileOptions::default()
+        .compression_method(method)
+        .compression_level(effective_level);
+    if let Some(pw) = opts.password.as_deref().filter(|s| !s.is_empty()) {
+        options = options.with_aes_encryption(AesMode::Aes256, pw);
+    }
+    if let Some(comment) = opts.comment.as_deref().filter(|s| !s.is_empty()) {
+        writer.set_comment(comment);
+    }
 
     for src in sources {
         let src_path = Path::new(src);
@@ -330,25 +658,33 @@ pub fn zip_compress(sources: &[String], output_zip: &str) -> Result<(), FsError>
                 .file_name()
                 .and_then(|n| n.to_str())
                 .unwrap_or("file");
+            if should_exclude_path(name, &opts.exclude_patterns) {
+                continue;
+            }
             writer
                 .start_file(name, options)
                 .map_err(|e| FsError::io(output_zip, e))?;
             let mut f = std::fs::File::open(src_path).map_err(|e| FsError::from_io_error(src, e))?;
-            let mut buf = Vec::new();
-            f.read_to_end(&mut buf)
-                .map_err(|e| FsError::from_io_error(src, e))?;
-            writer
-                .write_all(&buf)
-                .map_err(|e| FsError::io(output_zip, e))?;
+            std::io::copy(&mut f, &mut writer).map_err(|e| FsError::io(output_zip, e))?;
         } else {
-            let base_parent = src_path.parent().unwrap_or_else(|| Path::new(""));
+            let strip_base = if opts.include_root_folder {
+                src_path.parent().unwrap_or_else(|| Path::new(""))
+            } else {
+                src_path
+            };
             for entry in WalkDir::new(src_path).into_iter().filter_map(|e| e.ok()) {
                 let p = entry.path();
+                if p == strip_base {
+                    continue;
+                }
                 let rel = p
-                    .strip_prefix(base_parent)
+                    .strip_prefix(strip_base)
                     .unwrap_or(p)
                     .to_string_lossy()
                     .replace('\\', "/");
+                if rel.is_empty() || should_exclude_path(&rel, &opts.exclude_patterns) {
+                    continue;
+                }
                 if p.is_dir() {
                     let _ = writer.add_directory(format!("{rel}/"), options);
                 } else {
@@ -357,18 +693,28 @@ pub fn zip_compress(sources: &[String], output_zip: &str) -> Result<(), FsError>
                         .map_err(|e| FsError::io(output_zip, e))?;
                     let mut f = std::fs::File::open(p)
                         .map_err(|e| FsError::from_io_error(p.to_string_lossy(), e))?;
-                    let mut buf = Vec::new();
-                    f.read_to_end(&mut buf)
-                        .map_err(|e| FsError::from_io_error(p.to_string_lossy(), e))?;
-                    writer
-                        .write_all(&buf)
-                        .map_err(|e| FsError::io(output_zip, e))?;
+                    std::io::copy(&mut f, &mut writer).map_err(|e| FsError::io(output_zip, e))?;
                 }
             }
         }
     }
     writer.finish().map_err(|e| FsError::io(output_zip, e))?;
     Ok(())
+}
+
+pub fn zip_compress(sources: &[String], output_zip: &str) -> Result<(), FsError> {
+    zip_compress_with_options(
+        sources,
+        &ZipCompressOptions {
+            output_zip: output_zip.to_string(),
+            method: "deflate".to_string(),
+            level: 6,
+            password: None,
+            include_root_folder: true,
+            exclude_patterns: Vec::new(),
+            comment: None,
+        },
+    )
 }
 
 /// Atomic JSON persistence for settings & local metadata (tags, favorites, recent paths).
@@ -521,5 +867,139 @@ mod tests {
             std::fs::read_to_string(dest.join("hello.txt")).unwrap(),
             "winfinder zip payload"
         );
+    }
+
+    #[test]
+    fn zip_encrypted_selective_test_and_methods_roundtrip() {
+        let dir = tempdir().unwrap();
+        let src_dir = dir.path().join("proj");
+        std::fs::create_dir_all(src_dir.join("node_modules")).unwrap();
+        std::fs::write(src_dir.join("a.txt"), b"alpha content ".repeat(50)).unwrap();
+        std::fs::write(src_dir.join("b.txt"), b"beta content").unwrap();
+        std::fs::write(src_dir.join("node_modules").join("skip.js"), b"ignored").unwrap();
+
+        let archive = dir.path().join("secret.zip");
+        zip_compress_with_options(
+            &[src_dir.to_string_lossy().to_string()],
+            &ZipCompressOptions {
+                output_zip: archive.to_string_lossy().to_string(),
+                method: "zstd".to_string(),
+                level: 7,
+                password: Some("hunter2".to_string()),
+                include_root_folder: false,
+                exclude_patterns: vec!["node_modules".to_string()],
+                comment: Some("WinFinder test".to_string()),
+            },
+        )
+        .unwrap();
+
+        let info = zip_inspect(archive.to_str().unwrap()).unwrap();
+        assert!(info.has_encrypted);
+        assert_eq!(info.comment, "WinFinder test");
+        assert!(info.entries.iter().any(|e| e.name == "a.txt"));
+        assert!(!info.entries.iter().any(|e| e.name.contains("node_modules")));
+
+        // Wrong password fails integrity test cleanly.
+        let bad_test = zip_test(archive.to_str().unwrap(), Some("wrong")).unwrap();
+        assert!(!bad_test.failed_entries.is_empty());
+
+        let good_test = zip_test(archive.to_str().unwrap(), Some("hunter2")).unwrap();
+        assert!(good_test.failed_entries.is_empty());
+        assert_eq!(good_test.ok_count, info.entry_count);
+
+        // Selective extraction into destination folder.
+        let dest = dir.path().join("out");
+        let report = zip_extract_with_options(
+            archive.to_str().unwrap(),
+            &ZipExtractOptions {
+                dest_dir: dest.to_string_lossy().to_string(),
+                password: Some("hunter2".to_string()),
+                selected_entries: Some(vec!["b.txt".to_string()]),
+                strategy: ConflictStrategy::Replace,
+                preserve_paths: true,
+            },
+        )
+        .unwrap();
+        assert_eq!(report.extracted_count, 1);
+        assert!(dest.join("b.txt").exists());
+        assert!(!dest.join("a.txt").exists());
+
+        // KeepBoth strategy renames instead of overwriting.
+        let r2 = zip_extract_with_options(
+            archive.to_str().unwrap(),
+            &ZipExtractOptions {
+                dest_dir: dest.to_string_lossy().to_string(),
+                password: Some("hunter2".to_string()),
+                selected_entries: Some(vec!["b.txt".to_string()]),
+                strategy: ConflictStrategy::KeepBoth,
+                preserve_paths: true,
+            },
+        )
+        .unwrap();
+        assert_eq!(r2.renamed_count, 1);
+        assert!(dest.join("b (1).txt").exists());
+    }
+
+    #[tokio::test]
+    async fn watcher_releases_handle_on_navigate_and_subtree_unwatch() {
+        let root = tempdir().unwrap();
+        let folder_a = root.path().join("folder_a");
+        let folder_a_child = folder_a.join("child");
+        let folder_ab = root.path().join("folder_ab");
+        std::fs::create_dir_all(&folder_a_child).unwrap();
+        std::fs::create_dir_all(&folder_ab).unwrap();
+
+        let watcher = DebouncedWatcher::new(75);
+        watcher.start(|_ev| {}).unwrap();
+
+        // Visiting folder_a and refreshing it must not inflate refcounts or leak handles.
+        watcher
+            .watch_for_owner("tab-1", folder_a.to_str().unwrap())
+            .unwrap();
+        watcher
+            .watch_for_owner("tab-1", folder_a.to_str().unwrap())
+            .unwrap();
+        assert_eq!(
+            watcher.watched.lock().unwrap().get(&folder_a).copied(),
+            Some(1)
+        );
+
+        // Navigating away releases folder_a.
+        watcher
+            .watch_for_owner("tab-1", root.path().to_str().unwrap())
+            .unwrap();
+        assert!(!watcher.watched.lock().unwrap().contains_key(&folder_a));
+
+        // Watching a nested folder and sibling prefix folder, then unwatching folder_a subtree.
+        watcher
+            .watch_for_owner("tab-2", folder_a_child.to_str().unwrap())
+            .unwrap();
+        watcher
+            .watch_for_owner("tab-3", folder_ab.to_str().unwrap())
+            .unwrap();
+        let removed = watcher.unwatch_subtree(folder_a.to_str().unwrap());
+        assert_eq!(removed.len(), 1);
+        assert_eq!(removed[0].0, "tab-2");
+        assert!(!watcher.watched.lock().unwrap().contains_key(&folder_a_child));
+        // Sibling prefix `folder_ab` must stay watched.
+        assert!(watcher.watched.lock().unwrap().contains_key(&folder_ab));
+
+        // On Windows, notify closes the ReadDirectoryChangesW handle asynchronously; verify rename succeeds.
+        let renamed = root.path().join("folder_a_renamed");
+        let mut last_err = None;
+        for _ in 0..10 {
+            match std::fs::rename(&folder_a, &renamed) {
+                Ok(()) => {
+                    last_err = None;
+                    break;
+                }
+                Err(e) => {
+                    last_err = Some(e);
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                }
+            }
+        }
+        assert!(last_err.is_none(), "rename failed: {last_err:?}");
+        assert!(renamed.exists());
     }
 }

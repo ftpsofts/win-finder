@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ExternalLink, X } from 'lucide-react';
+import { ExternalLink, Lock, Unlock, X } from 'lucide-react';
 import type { QuickLookPreviewDescriptor } from '@winfinder/plugin-sdk';
 import { useAppStore } from '../stores/useAppStore';
 import { wfClient } from '../ipc/client';
@@ -21,10 +21,14 @@ export const QuickLookModal: React.FC = () => {
   const plugins = useAppStore((s) => s.plugins);
   const activeTheme = useAppStore((s) => s.activeTheme);
   const setQuickLookEntry = useAppStore((s) => s.setQuickLookEntry);
+  const setPdfPasswordEntry = useAppStore((s) => s.setPdfPasswordEntry);
 
   const [textContent, setTextContent] = useState<string | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [mediaUrl, setMediaUrl] = useState<{ kind: 'video' | 'audio' | 'pdf'; url: string } | null>(null);
+  const [pdfLocked, setPdfLocked] = useState(false);
+  const [pdfPassword, setPdfPassword] = useState('');
+  const [pdfError, setPdfError] = useState<string | null>(null);
   const [pluginPreview, setPluginPreview] = useState<{
     pluginId: string;
     pluginName: string;
@@ -35,6 +39,9 @@ export const QuickLookModal: React.FC = () => {
     setTextContent(null);
     setImageUrl(null);
     setMediaUrl(null);
+    setPdfLocked(false);
+    setPdfPassword('');
+    setPdfError(null);
     setPluginPreview(null);
     if (!entry) return;
 
@@ -58,6 +65,12 @@ export const QuickLookModal: React.FC = () => {
         const b64 = await wfClient.readBinaryBase64(entry.path, 16 * 1024 * 1024).catch(() => '');
         if (!cancelled && b64) setMediaUrl({ kind: 'audio', url: `data:${entry.mimeHint};base64,${b64}` });
       } else if (entry.extension === 'pdf') {
+        const info = await wfClient.pdfInfo(entry.path).catch(() => null);
+        if (cancelled) return;
+        if (info?.encrypted) {
+          setPdfLocked(true);
+          return;
+        }
         const b64 = await wfClient.readBinaryBase64(entry.path, 16 * 1024 * 1024).catch(() => '');
         if (!cancelled && b64) setMediaUrl({ kind: 'pdf', url: `data:application/pdf;base64,${b64}` });
       } else if (TEXT_EXTS.has(entry.extension)) {
@@ -70,6 +83,19 @@ export const QuickLookModal: React.FC = () => {
       cancelled = true;
     };
   }, [entry, plugins]);
+
+  const unlockPdf = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!entry) return;
+    setPdfError(null);
+    try {
+      const b64 = await wfClient.pdfUnlockBase64(entry.path, pdfPassword);
+      setPdfLocked(false);
+      setMediaUrl({ kind: 'pdf', url: `data:application/pdf;base64,${b64}` });
+    } catch (err: unknown) {
+      setPdfError((err as { message?: string })?.message ?? 'Incorrect password');
+    }
+  };
 
   return (
     <AnimatePresence>
@@ -123,6 +149,25 @@ export const QuickLookModal: React.FC = () => {
                 )}
               </div>
               <div className="flex items-center gap-1.5">
+                {entry.extension === 'pdf' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = entry;
+                      setQuickLookEntry(null);
+                      setPdfPasswordEntry(target);
+                    }}
+                    className="flex items-center gap-1 px-2.5 py-1 text-xs border-none cursor-pointer"
+                    style={{
+                      background: 'var(--wf-bg-hover)',
+                      color: 'var(--wf-text-primary)',
+                      borderRadius: 'var(--wf-radius-control)',
+                    }}
+                  >
+                    {pdfLocked ? <Unlock size={12} /> : <Lock size={12} />}
+                    {pdfLocked ? 'Unlock / Remove Password' : 'Password'}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => void wfClient.openDefault(entry.path)}
@@ -193,6 +238,45 @@ export const QuickLookModal: React.FC = () => {
                   <FileIcon entry={entry} size={64} />
                   <audio src={mediaUrl.url} controls className="w-full max-w-md" />
                 </div>
+              ) : pdfLocked ? (
+                <form
+                  onSubmit={(e) => void unlockPdf(e)}
+                  className="flex flex-col items-center justify-center gap-3 py-12 max-w-sm mx-auto text-xs"
+                >
+                  <Lock size={40} style={{ color: 'var(--wf-warning)' }} />
+                  <div className="text-sm font-semibold">This PDF is password protected</div>
+                  <div className="text-center" style={{ color: 'var(--wf-text-secondary)' }}>
+                    Enter the password to preview it here, or click Unlock / Remove Password above.
+                  </div>
+                  <div className="flex gap-2 w-full">
+                    <input
+                      type="password"
+                      autoFocus
+                      placeholder="PDF password"
+                      value={pdfPassword}
+                      onChange={(e) => setPdfPassword(e.target.value)}
+                      className="flex-1 px-3 py-1.5 outline-none"
+                      style={{
+                        background: 'var(--wf-bg-surface)',
+                        color: 'var(--wf-text-primary)',
+                        border: '1px solid var(--wf-border-subtle)',
+                        borderRadius: 'var(--wf-radius-control)',
+                      }}
+                    />
+                    <button
+                      type="submit"
+                      className="px-3.5 py-1.5 font-medium border-none cursor-pointer"
+                      style={{
+                        background: 'var(--wf-accent)',
+                        color: 'var(--wf-text-on-accent)',
+                        borderRadius: 'var(--wf-radius-control)',
+                      }}
+                    >
+                      Unlock
+                    </button>
+                  </div>
+                  {pdfError && <div style={{ color: 'var(--wf-danger)' }}>{pdfError}</div>}
+                </form>
               ) : mediaUrl?.kind === 'pdf' ? (
                 <iframe src={mediaUrl.url} title={entry.name} className="w-full h-[60vh] border-0 rounded" />
               ) : textContent !== null ? (

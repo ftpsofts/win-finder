@@ -9,6 +9,7 @@ import {
   type WinFinderPlugin,
 } from '@winfinder/plugin-sdk';
 import type { ColorTag, FileEntry } from '@winfinder/shared-types';
+import { fileIconsManifest, fileIconsPlugin } from '@plugins/file-icons/src/index';
 
 export interface LoadedPluginRecord {
   manifest: PluginManifest;
@@ -40,7 +41,9 @@ export function createBuiltinPluginRecords(
   disabledIds: Set<string>,
 ): LoadedPluginRecord[] {
   const records: LoadedPluginRecord[] = [];
-  const rawList: Array<{ manifest: unknown; instance: WinFinderPlugin }> = [];
+  const rawList: Array<{ manifest: unknown; instance: WinFinderPlugin }> = [
+    { manifest: fileIconsManifest, instance: fileIconsPlugin },
+  ];
 
   for (const item of rawList) {
     const check = validatePluginManifest(item.manifest);

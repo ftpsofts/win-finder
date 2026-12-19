@@ -18,7 +18,7 @@ export const TabBar: React.FC = () => {
   return (
     <div
       data-testid="tab-bar"
-      className="flex items-center gap-1 px-2 py-1 overflow-x-auto"
+      className="wf-tabbar flex items-center gap-1 px-2 py-1 overflow-x-auto"
       style={{
         background: 'var(--wf-bg-toolbar)',
         borderBottom: '1px solid var(--wf-border-subtle)',

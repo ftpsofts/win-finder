@@ -166,6 +166,77 @@ export interface ZipEntryInfo {
   sizeBytes: number;
   compressedBytes: number;
   isDir: boolean;
+  encrypted?: boolean;
+  method?: string;
+  crc32?: number;
+  modified?: string;
+}
+
+export interface ZipInspectResult {
+  path: string;
+  comment: string;
+  entryCount: number;
+  totalUncompressed: number;
+  totalCompressed: number;
+  hasEncrypted: boolean;
+  entries: ZipEntryInfo[];
+}
+
+export type ZipMethod = 'store' | 'deflate' | 'bzip2' | 'zstd';
+
+export interface ZipCompressOptions {
+  outputZip: string;
+  method: ZipMethod;
+  level: number;
+  password?: string;
+  includeRootFolder: boolean;
+  excludePatterns: string[];
+  comment?: string;
+}
+
+export interface ZipExtractOptions {
+  destDir: string;
+  password?: string;
+  selectedEntries?: string[];
+  strategy: ConflictStrategy;
+  preservePaths: boolean;
+}
+
+export interface ZipExtractReport {
+  extractedCount: number;
+  skippedCount: number;
+  renamedCount: number;
+  destDir: string;
+}
+
+export interface ZipTestFailure {
+  name: string;
+  error: string;
+}
+
+export interface ZipTestReport {
+  totalEntries: number;
+  okCount: number;
+  failedEntries: ZipTestFailure[];
+}
+
+export interface PdfInfo {
+  path: string;
+  encrypted: boolean;
+  version: string;
+  pageCount?: number;
+}
+
+export interface PdfEncryptOptions {
+  path: string;
+  outputPath?: string;
+  currentPassword?: string;
+  userPassword: string;
+  ownerPassword?: string;
+  allowPrint: boolean;
+  allowCopy: boolean;
+  allowModify: boolean;
+  allowAnnotate: boolean;
 }
 
 export interface TrashResult {
@@ -274,7 +345,7 @@ export const REPO_METADATA = {
   productName: 'WinFinder',
   publisher: 'Fintech Point Software Solutions',
   license: 'Apache-2.0',
-  version: '0.1.2',
+  version: '0.1.3',
   githubUrl: 'https://github.com/fintechpoint/winfinder',
   forgejoUrl: 'https://git.ftpsofts.com/fintechpoint/winfinder',
   websiteUrl: 'https://ftpsofts.com',

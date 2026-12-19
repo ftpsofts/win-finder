@@ -17,6 +17,8 @@ export const ContextMenu: React.FC = () => {
   const setGetInfoEntry = useAppStore((s) => s.setGetInfoEntry);
   const startRename = useAppStore((s) => s.startRename);
   const setBatchRenameOpen = useAppStore((s) => s.setBatchRenameOpen);
+  const setArchiveModal = useAppStore((s) => s.setArchiveModal);
+  const setPdfPasswordEntry = useAppStore((s) => s.setPdfPasswordEntry);
   const copyToClipboard = useAppStore((s) => s.copyToClipboard);
   const pasteIntoCurrent = useAppStore((s) => s.pasteIntoCurrent);
   const trashSelected = useAppStore((s) => s.trashSelected);
@@ -86,7 +88,7 @@ export const ContextMenu: React.FC = () => {
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 520, damping: 36 }}
         onClick={(e) => e.stopPropagation()}
-        className="wf-glass-panel fixed w-60 p-1.5 flex flex-col origin-top-left"
+        className="wf-glass-panel fixed w-60 max-h-[82vh] overflow-y-auto p-1.5 flex flex-col origin-top-left"
         style={{ left: Math.max(8, left), top: Math.max(8, top) }}
       >
         {menu.isBackground ? (
@@ -99,17 +101,69 @@ export const ContextMenu: React.FC = () => {
           </>
         ) : (
           <>
-            {first && rowBtn('Open', () => (isFolderKind(first.kind) ? void navigate(first.path) : void wfClient.openDefault(first.path)))}
+            {first && rowBtn('Open', () => {
+              if (isFolderKind(first.kind)) void navigate(first.path);
+              else if (first.extension === 'zip') setArchiveModal({ mode: 'extract', entry: first });
+              else void wfClient.openDefault(first.path);
+            })}
             {first && rowBtn('Quick Look', () => setQuickLookEntry(first))}
             {first && rowBtn('Get Info', () => setGetInfoEntry(first))}
+            {first && menu.entries.length === 1 && first.extension === 'zip' && (
+              <>
+                {divider('d-zip')}
+                {rowBtn('Open Archive / Extract…', () => setArchiveModal({ mode: 'extract', entry: first }))}
+                {rowBtn('Extract Here', () => {
+                  void wfClient
+                    .zipExtractWithOptions(first.path, {
+                      destDir: first.parentPath,
+                      strategy: 'replace',
+                      preservePaths: true,
+                    })
+                    .then((r) => {
+                      pushToast({ title: 'Extracted Here', body: `${r.extractedCount} file(s) extracted`, level: 'info' });
+                      void refresh();
+                    })
+                    .catch((err: unknown) => {
+                      const msg = (err as { message?: string })?.message ?? String(err);
+                      pushToast({ title: 'Extract Failed', body: msg, level: 'error' });
+                      setArchiveModal({ mode: 'extract', entry: first });
+                    });
+                })}
+                {rowBtn(`Extract to "${first.name.replace(/\.zip$/i, '')}\\"`, () => {
+                  const destDir = `${first.parentPath}\\${first.name.replace(/\.zip$/i, '')}`;
+                  void wfClient
+                    .zipExtractWithOptions(first.path, {
+                      destDir,
+                      strategy: 'replace',
+                      preservePaths: true,
+                    })
+                    .then((r) => {
+                      pushToast({ title: 'Extraction Complete', body: `${r.extractedCount} file(s) → ${destDir}`, level: 'info' });
+                      void refresh();
+                    })
+                    .catch((err: unknown) => {
+                      const msg = (err as { message?: string })?.message ?? String(err);
+                      pushToast({ title: 'Extract Failed', body: msg, level: 'error' });
+                      setArchiveModal({ mode: 'extract', entry: first });
+                    });
+                })}
+              </>
+            )}
+            {first && menu.entries.length === 1 && first.extension === 'pdf' && (
+              <>
+                {divider('d-pdf')}
+                {rowBtn('PDF Password / Security…', () => setPdfPasswordEntry(first))}
+              </>
+            )}
             {divider('d-1')}
             {first && menu.entries.length === 1 && rowBtn('Rename', () => startRename(first.path))}
             {menu.entries.length > 1 && rowBtn('Batch Rename…', () => setBatchRenameOpen(true))}
             {rowBtn('Copy', () => copyToClipboard('copy', paths))}
             {rowBtn('Cut', () => copyToClipboard('cut', paths))}
-            {rowBtn('Compress to ZIP', () => {
+            {rowBtn('Compress to ZIP…', () => setArchiveModal({ mode: 'compress', entries: menu.entries }))}
+            {rowBtn('Quick Compress (.zip)', () => {
               if (!first) return;
-              const outZip = `${first.parentPath}\\${first.name}.zip`;
+              const outZip = `${first.parentPath}\\${menu.entries.length === 1 ? first.name : 'Archive'}.zip`;
               void wfClient.zipCompress(paths, outZip).then(() => {
                 pushToast({ title: 'Archive Created', body: outZip, level: 'info' });
                 void refresh();
@@ -164,7 +218,13 @@ export const ContextMenu: React.FC = () => {
                 {divider('d-native')}
                 {nativeItems.map((item) =>
                   rowBtn(item.label, () => {
-                    void wfClient.invokeNativeContextMenu(paths, item.verb);
+                    void wfClient.invokeNativeContextMenu(paths, item.verb).catch((err: unknown) => {
+                      pushToast({
+                        title: 'Action Failed',
+                        body: (err as { message?: string })?.message ?? String(err),
+                        level: 'error',
+                      });
+                    });
                   }),
                 )}
               </>

@@ -124,7 +124,7 @@ export const SettingsModal: React.FC = () => {
 
         <section className="flex items-center justify-between gap-4 text-xs">
           <span>Icon Size ({settings.iconSize}px)</span>
-          <input type="range" min={56} max={148} value={settings.iconSize} onChange={(e) => setIconSize(Number(e.target.value))} />
+          <input type="range" min={56} max={160} value={settings.iconSize} onChange={(e) => setIconSize(Number(e.target.value))} />
         </section>
 
         {/* Plugins */}

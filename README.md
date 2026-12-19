@@ -6,9 +6,9 @@
 
 # WinFinder
 
-A fast, open-source file manager for Windows that brings the full power of Windows Explorer into a clean macOS Finder interface.
+A fast, open-source file manager for Windows that feels like macOS Finder but works the way Windows users expect.
 
-Built and maintained by [Fintech Point Software Solutions](https://ftpsofts.com).
+Built by [Fintech Point Software Solutions](https://ftpsofts.com).
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg?style=flat-square)](./LICENSE)
 [![Tauri v2](https://img.shields.io/badge/Tauri-v2-24C8DB?style=flat-square&logo=tauri&logoColor=white)](https://tauri.app)
@@ -24,57 +24,61 @@ Built and maintained by [Fintech Point Software Solutions](https://ftpsofts.com)
 
 ## About
 
-If you like how macOS Finder feels—smooth animations, Miller Columns, tabs, and instant Quick Look previews—but work on Windows every day, WinFinder is built for you.
+WinFinder is for people who like Finder's clean layout, tabs, Miller Columns, and Quick Look previews, while using Windows every day.
 
-Instead of hardcoding everything into one rigid app, WinFinder is split into a lightweight core, a theme engine, and a plugin system:
+The app is split into three parts:
 
-- **Swappable Themes:** The macOS Liquid Glass look is just a theme. Nothing about it is hardcoded into the core app, so anyone can build and switch to an Ubuntu, Windows 11, or custom theme without rebuilding the project.
-- **Native & UI Plugins:** Windows-specific features (right-click shell menus, thumbnails, Recycle Bin, NTFS permissions) run inside a separate native plugin process. If a plugin ever crashes, WinFinder stays open.
-- **Built for Large Folders:** Directory lists are virtualized to stay smooth even in folders with 50,000+ files, backed by cancellable background loading, a 75 ms debounced file watcher, and a 64 MiB thumbnail cache.
-
----
-
-## Platform Support
-
-| Platform | Window & Rendering | Filesystem Adapter | Status |
-| :--- | :--- | :--- | :--- |
-| **Windows 11** | Native Mica / Acrylic backdrop with Liquid Glass styling | `win32-shell-bridge` (JSON-RPC Sidecar) | Primary target |
-| **Windows 10** | Translucent fallback without drag lag, Aero Snap, taskbar-safe maximize | `win32-shell-bridge` (JSON-RPC Sidecar) | Primary target |
-| **Ubuntu Linux** | CSS `backdrop-filter` fallback | `linux-fs-fallback` (POSIX adapter) | Dev & CI testing |
+- **Swappable themes:** The default liquid glass look lives in its own theme package, not inside the core app. You can swap themes or build your own without touching the app code.
+- **Plugins:** Built-in and external plugins add extra features like real file icons, custom previews, and Windows shell integration. You can turn plugins on or off in Settings.
+- **Fast on big folders:** File lists only render what's visible on screen, so folders with 50,000+ items stay smooth. Background loading cancels cleanly when you click into another folder, and thumbnails are cached in memory.
 
 ---
 
 ## Features
 
-| Area | What's Included |
+| Area | What you get |
 | :--- | :--- |
-| **Four Views** | **Icon**, **List** (sortable columns + expandable folders), **Column** (Miller Columns + Preview pane), and **Gallery** (large preview + filmstrip), all virtualized with `@tanstack/react-virtual`. |
-| **Quick Look (`Space`)** | Press Space on any file to preview images, audio/video, code, JSON, Markdown, or file metadata—plus custom previewers added by plugins. |
-| **File Operations** | Background copy/move/delete queue, file conflict dialog (Replace, Skip, Keep Both), Undo/Redo (`Ctrl+Z` / `Ctrl+Y`), Batch Rename, Get Info + NTFS permissions, Color Tags, and built-in ZIP support. |
-| **Windows Integration** | Show/hide hidden and system files (`Ctrl+Shift+.` or `Ctrl+H`), real-time folder updates, virtual folders (This PC, Recycle Bin, WSL), and merged native + plugin right-click menus. |
-| **Familiar Shortcuts** | Uses **Windows shortcuts by default** (`Enter` opens, `F2` renames), with a one-click switch to **macOS shortcuts** (`Enter` renames, `Ctrl/⌘+O` opens). |
+| **Four views** | **Icon**, **List** (sortable columns and expandable folders), **Column** (Miller Columns with a preview pane), and **Gallery** (big preview with a filmstrip). Hold **`Ctrl`/`Cmd` + mouse wheel** in Icon view to smoothly resize icons. |
+| **Liquid water glass look** | Translucent light and dark theme with subtle drifting water-light shading across the whole window, frosted panels, and Windows 11 Acrylic blur. Animations turn off if your system prefers reduced motion. |
+| **Real file and folder icons** | Includes the **`file-icons`** plugin with **1,261 SVG icons** (from Material Icon Theme, MIT). It matches file extensions, compound extensions (like `.test.tsx` or `.tar.gz`), exact filenames (like `package.json`, `Cargo.toml`, `Dockerfile`), and even guesses folder icons from names like *Wedding Photos*, *Client Invoices*, or *Game Saves*. Works completely offline and can be toggled in Settings. |
+| **Built-in ZIP & Unzip** | No extra archive app needed. **Compress** with Deflate, Zstd, BZip2, or Store, compression levels 0–9, **AES-256 password protection**, exclude patterns (like `node_modules, .git`), root-folder toggle, and archive comments. **Open/Extract** lets you browse contents, search entries, extract only selected files, unlock encrypted ZIPs, pick where to extract (*Here*, *Folder*, or *Custom*), handle duplicates (*Replace*, *Skip*, *Keep Both*), flatten or keep folders, and run an integrity test. |
+| **PDF password tools** | Open locked PDFs right inside **Quick Look** by entering the password. You can also **set, change, or remove AES-256 passwords** on PDFs, choose Print / Copy / Modify / Annotate permissions, and save as a copy so your original file stays safe. |
+| **Quick Look (`Space`)** | Preview images, video, audio, PDFs, code, JSON, Markdown, and text files without opening another app. |
+| **3rd-party app support** | Right-click menus show **Windows-registered app actions** for the selected file or folder (like editors and terminals) alongside *Show in File Explorer* and *Windows Properties*. Other apps can also launch WinFinder to open a folder or select a file using a plain path, `/select,<path>`, `--select <path>`, or `file://` URL — if WinFinder is already open, it brings that window forward instead of opening a duplicate. |
+| **Everyday file tools** | Tabs, drag and drop (including dragging files out to browsers and other apps), copy/move queue, conflict prompt (*Replace*, *Skip*, *Keep Both*), Undo/Redo (`Ctrl+Z` / `Ctrl+Y`), Batch Rename, Get Info with NTFS info, color tags, and show/hide hidden & system files (`Ctrl+Shift+.` or `Ctrl+H`). |
+| **Shortcuts** | Uses **Windows shortcuts by default** (`Enter` opens, `F2` renames, **`F5` / `Ctrl+R`** refreshes the current folder without reloading the app). Switch to **macOS shortcuts** (`Enter` renames, `Ctrl/⌘+O` opens) in one click from the status bar or Settings. |
+
+---
+
+## Platform Support
+
+| Platform | Window look | Filesystem adapter | Status |
+| :--- | :--- | :--- | :--- |
+| **Windows 11** | Native Acrylic backdrop with liquid water glass | Windows Registry menu + `win32-shell-bridge` | Primary target |
+| **Windows 10** | Translucent fallback without drag lag, Aero Snap | Windows Registry menu + `win32-shell-bridge` | Primary target |
+| **Ubuntu Linux** | CSS `backdrop-filter` fallback | `linux-fs-fallback` (POSIX) | Dev & CI |
 
 ---
 
 ## How It Works
 
-WinFinder keeps the UI, the core app, and the OS-level code completely separate:
-
-1. **`apps/winfinder-core`** handles windows, tabs, state, and loading themes/plugins. It reads all colors, borders, and layout rules from the active `theme.json`.
-2. **`plugins/win32-shell-bridge`** runs as a standalone Rust sidecar talking to the core over JSON-RPC 2.0 (stdio / Named Pipe). On Linux, **`plugins/linux-fs-fallback`** takes its place so you can develop and test everything natively on Ubuntu.
+1. **`apps/winfinder-core`** runs the Tauri v2 window, Rust file engine (directory watching that releases handles when you leave or rename folders, ZIP/Unzip, PDF security, launch arg handling, and Windows shell menu discovery), and the React 19 UI.
+2. **`themes/macos-liquid-finder`** controls colors, glass blur, layout, and window buttons.
+3. **`plugins/file-icons`** provides the offline SVG icon pack and folder-name matcher.
+4. **`plugins/win32-shell-bridge`** is the Windows sidecar; **`plugins/linux-fs-fallback`** handles POSIX systems for development and CI.
 
 ```mermaid
 flowchart LR
     Core["apps/winfinder-core<br/>(Tauri v2 + React 19)"]
     SDK["packages/<br/>theme-sdk · plugin-sdk · shared-types"]
     Theme["themes/<br/>macos-liquid-finder"]
-    Ext["wf-plugin:// Runtime<br/>UI Plugins"]
-    Win32["plugins/win32-shell-bridge<br/>(Windows JSON-RPC Sidecar)"]
-    Linux["plugins/linux-fs-fallback<br/>(Ubuntu POSIX Adapter)"]
+    Icons["plugins/file-icons<br/>(1,261 SVG Icons)"]
+    Win32["plugins/win32-shell-bridge<br/>(Windows Sidecar)"]
+    Linux["plugins/linux-fs-fallback<br/>(POSIX Adapter)"]
 
     Core --> SDK
     Core --> Theme
-    Core --> Ext
+    Core --> Icons
     Core --> Win32
     Core --> Linux
 ```
@@ -83,16 +87,17 @@ flowchart LR
 <summary><strong>Project Structure</strong></summary>
 
 ```text
-winfinder/
-├── apps/winfinder-core/             # Tauri v2 shell, Rust engine, and React 19 host
+win-finder/
+├── apps/winfinder-core/             # Tauri v2 shell, Rust engine, and React 19 UI
 ├── packages/
-│   ├── theme-sdk/                   # theme.json schema, validator, and CSS token loader
+│   ├── theme-sdk/                   # theme.json schema, validator, and token loader
 │   ├── plugin-sdk/                  # manifest.json schema, CSP, and capability guards
 │   └── shared-types/                # Shared TypeScript & Rust types + FsProvider trait
 ├── themes/
-│   └── macos-liquid-finder/         # Default macOS Liquid Glass theme
+│   └── macos-liquid-finder/         # Default liquid water glass theme
 ├── plugins/
-│   ├── win32-shell-bridge/          # Core Windows native sidecar (JSON-RPC 2.0)
+│   ├── file-icons/                  # 1,261 real SVG file & folder icons (MIT)
+│   ├── win32-shell-bridge/          # Windows native sidecar (JSON-RPC 2.0)
 │   └── linux-fs-fallback/           # Linux POSIX adapter for local dev & CI
 └── docs/                            # PRD.md, ARCHITECTURE.md, THEME_SDK.md, PLUGIN_SDK.md
 ```
@@ -103,33 +108,34 @@ winfinder/
 
 ## Getting Started
 
-Clone the repository from GitHub or our Forgejo mirror:
-
 ```bash
 # GitHub
-git clone [https://github.com/ftpsofts/win-finder.git](https://github.com/ftpsofts/win-finder.git)
+git clone https://github.com/ftpsofts/win-finder.git
 
 # Forgejo Mirror
-git clone [https://git.ftpsofts.com/ftpsofts/win-finder.git](https://git.ftpsofts.com/ftpsofts/win-finder.git)
+git clone https://git.ftpsofts.com/ftpsofts/win-finder.git
 
 cd win-finder
 npm install
 ```
 
-### Running Checks & Tests
+### Checks, Tests & Installers
 
 ```bash
-# Rust workspace check and unit tests
+# Rust checks and unit tests
 cargo check --workspace
-cargo test --workspace
+cargo test -p winfinder-core --lib
 
-# Theme decoupling lint and TypeScript typecheck
+# Theme check and TypeScript check
 npm run lint:no-hardcoded-theme
 npm run typecheck
 
 # Frontend unit tests and production build
-npm run test
+npm test
 npm run build
+
+# Build Windows MSI and NSIS installers
+npx --workspace apps/winfinder-core tauri build --bundles msi --bundles nsis
 
 # End-to-end tests (Playwright)
 npx playwright install chromium && npm run test:e2e
@@ -139,19 +145,21 @@ npx playwright install chromium && npm run test:e2e
 
 ## Themes & Plugins
 
-Want to create a new theme (like Ubuntu/Yaru or Windows 11) or write a plugin for Git status badges, cloud drives, or custom file previews? Start with the docs:
+Want to make your own theme or plugin? Check the guides:
 
 | Guide | Documentation | Schema |
 | :--- | :--- | :--- |
-| **Building a Theme** | [`docs/THEME_SDK.md`](./docs/THEME_SDK.md) | `packages/theme-sdk/schema/theme.v1.json` |
-| **Building a Plugin** | [`docs/PLUGIN_SDK.md`](./docs/PLUGIN_SDK.md) | `packages/plugin-sdk/schema/plugin.v1.json` |
+| **Themes** | [`docs/THEME_SDK.md`](./docs/THEME_SDK.md) | `packages/theme-sdk/schema/theme.v1.json` |
+| **Plugins** | [`docs/PLUGIN_SDK.md`](./docs/PLUGIN_SDK.md) | `packages/plugin-sdk/schema/plugin.v1.json` |
 | **Architecture & PRD** | [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) | [`docs/PRD.md`](./docs/PRD.md) |
 
 ---
 
 ## License & Credits
 
-WinFinder is open-source software licensed under the [Apache-2.0 License](./LICENSE), developed by **[Fintech Point Software Solutions](https://ftpsofts.com)**.
+WinFinder is licensed under the [Apache-2.0 License](./LICENSE), built by **[Fintech Point Software Solutions](https://ftpsofts.com)**.
+
+The `file-icons` plugin includes icons from [Material Icon Theme](https://github.com/material-extensions/material-icon-theme) by Philipp Kief, licensed under MIT (see [`plugins/file-icons/LICENSE`](./plugins/file-icons/LICENSE)).
 
 - **Website:** [ftpsofts.com](https://ftpsofts.com)
 - **GitHub:** [github.com/ftpsofts/win-finder](https://github.com/ftpsofts/win-finder)

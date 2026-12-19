@@ -14,6 +14,9 @@ import {
   HardDrive,
 } from 'lucide-react';
 import type { FileEntry } from '@winfinder/shared-types';
+import { resolveFileIconUrl } from '@plugins/file-icons/src/index';
+import { useAppStore } from '../stores/useAppStore';
+import { resolveColorMode } from '../themes/registry';
 
 interface FileIconProps {
   entry: FileEntry;
@@ -21,6 +24,33 @@ interface FileIconProps {
 }
 
 export const FileIcon: React.FC<FileIconProps> = ({ entry, size = 18 }) => {
+  const fileIconsEnabled = useAppStore((s) =>
+    s.plugins.some((p) => p.manifest.id === 'file-icons' && p.enabled),
+  );
+  const mode = useAppStore((s) => resolveColorMode(s.settings.colorMode, s.activeTheme));
+
+  if (fileIconsEnabled) {
+    const iconUrl = resolveFileIconUrl(entry, { mode });
+    if (iconUrl) {
+      return (
+        <img
+          src={iconUrl}
+          alt=""
+          width={size}
+          height={size}
+          draggable={false}
+          style={{
+            width: size,
+            height: size,
+            objectFit: 'contain',
+            display: 'block',
+            flexShrink: 0,
+            pointerEvents: 'none',
+          }}
+        />
+      );
+    }
+  }
   if (entry.kind === 'virtual') {
     return <HardDrive size={size} style={{ color: 'var(--wf-icon-folder)' }} strokeWidth={1.7} />;
   }

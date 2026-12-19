@@ -7,6 +7,8 @@ import type {
   FsChangeEvent,
   MetadataStore,
   NativeMenuItem,
+  PdfEncryptOptions,
+  PdfInfo,
   ReadDirOptions,
   SidecarStatusEvent,
   SystemInfo,
@@ -14,12 +16,22 @@ import type {
   TrashResult,
   VirtualFolder,
   VolumeInfo,
+  ZipCompressOptions,
   ZipEntryInfo,
+  ZipExtractOptions,
+  ZipExtractReport,
+  ZipInspectResult,
+  ZipTestReport,
 } from '@winfinder/shared-types';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { testBridge } from './testBridge';
+
+export interface LaunchTarget {
+  dir: string;
+  selectPath?: string;
+}
 
 export function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -29,6 +41,11 @@ export const wfClient = {
   async getSystemInfo(): Promise<SystemInfo> {
     if (!isTauriRuntime()) return testBridge.getSystemInfo();
     return invoke<SystemInfo>('wf_get_system_info');
+  },
+
+  async takeLaunchTarget(): Promise<LaunchTarget | null> {
+    if (!isTauriRuntime()) return null;
+    return invoke<LaunchTarget | null>('wf_take_launch_target');
   },
 
   async readDir(path: string, options: ReadDirOptions): Promise<DirListing> {
@@ -178,6 +195,59 @@ export const wfClient = {
     return invoke<void>('wf_zip_compress', { sources, outputZip });
   },
 
+  async zipInspect(zipPath: string): Promise<ZipInspectResult> {
+    if (!isTauriRuntime()) {
+      const entries = testBridge.getZipList(zipPath);
+      return {
+        path: zipPath,
+        comment: '',
+        entryCount: entries.length,
+        totalUncompressed: entries.reduce((a, b) => a + b.sizeBytes, 0),
+        totalCompressed: entries.reduce((a, b) => a + b.compressedBytes, 0),
+        hasEncrypted: false,
+        entries,
+      };
+    }
+    return invoke<ZipInspectResult>('wf_zip_inspect', { zipPath });
+  },
+
+  async zipCompressWithOptions(sources: string[], options: ZipCompressOptions): Promise<void> {
+    if (!isTauriRuntime()) return;
+    return invoke<void>('wf_zip_compress_with_options', { sources, options });
+  },
+
+  async zipExtractWithOptions(zipPath: string, options: ZipExtractOptions): Promise<ZipExtractReport> {
+    if (!isTauriRuntime()) {
+      return { extractedCount: 0, skippedCount: 0, renamedCount: 0, destDir: options.destDir };
+    }
+    return invoke<ZipExtractReport>('wf_zip_extract_with_options', { zipPath, options });
+  },
+
+  async zipTest(zipPath: string, password?: string): Promise<ZipTestReport> {
+    if (!isTauriRuntime()) return { totalEntries: 0, okCount: 0, failedEntries: [] };
+    return invoke<ZipTestReport>('wf_zip_test', { zipPath, password });
+  },
+
+  async pdfInfo(path: string): Promise<PdfInfo> {
+    if (!isTauriRuntime()) return { path, encrypted: false, version: '1.7' };
+    return invoke<PdfInfo>('wf_pdf_info', { path });
+  },
+
+  async pdfUnlockBase64(path: string, password: string): Promise<string> {
+    if (!isTauriRuntime()) return '';
+    return invoke<string>('wf_pdf_unlock_base64', { path, password });
+  },
+
+  async pdfSetPassword(options: PdfEncryptOptions): Promise<string> {
+    if (!isTauriRuntime()) return options.outputPath ?? options.path;
+    return invoke<string>('wf_pdf_set_password', { options });
+  },
+
+  async pdfRemovePassword(path: string, password: string, outputPath?: string): Promise<string> {
+    if (!isTauriRuntime()) return outputPath ?? path;
+    return invoke<string>('wf_pdf_remove_password', { path, password, outputPath });
+  },
+
   async getMetadata(): Promise<MetadataStore> {
     if (!isTauriRuntime()) return testBridge.getMetadata();
     return invoke<MetadataStore>('wf_get_metadata');
@@ -221,6 +291,11 @@ export const wfClient = {
   async onFsChanged(handler: (ev: FsChangeEvent) => void): Promise<() => void> {
     if (!isTauriRuntime()) return () => {};
     return listen<FsChangeEvent>('fs://changed', (e) => handler(e.payload));
+  },
+
+  async onOpenTarget(handler: (target: LaunchTarget) => void): Promise<() => void> {
+    if (!isTauriRuntime()) return () => {};
+    return listen<LaunchTarget>('app://open-target', (e) => handler(e.payload));
   },
 
   window: {

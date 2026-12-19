@@ -11,7 +11,9 @@ tauri-build.workspace = true
 [dependencies]
 base64.workspace = true
 dirs.workspace = true
+getrandom.workspace = true
 linux-fs-fallback.workspace = true
+lopdf.workspace = true
 lru.workspace = true
 notify.workspace = true
 percent-encoding.workspace = true

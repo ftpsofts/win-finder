@@ -1,0 +1,12 @@
+{
+  "id": "file-icons",
+  "name": "File Icons",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "kind": "ui",
+  "author": "Fintech Point Software Solutions",
+  "description": "Real multi-color file and folder icon pack powered by Material Icon Theme (MIT): 1,261 SVG icons, 1,393+ file extensions, 2,158+ exact filenames, and 4,694+ folder-name rules with smart folder-name guessing and Windows/OS aliases.",
+  "license": "MIT",
+  "entry": "dist/index.js",
+  "capabilities": []
+}

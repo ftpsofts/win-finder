@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FileEntry } from '@winfinder/shared-types';
 import {
   computeBatchRename,
+  computeWheelIconSize,
   isMediaFile,
   nextKeepBothName,
   renameSelectionRange,
@@ -115,5 +116,20 @@ describe('format & keymap utilities', () => {
     const spaceInInput = new KeyboardEvent('keydown', { key: ' ' });
     Object.defineProperty(spaceInInput, 'target', { value: input });
     expect(matchKeyAction(spaceInInput, 'windows')).toBeNull();
+  });
+
+  it('scales icon size smoothly across wheel delta modes and clamps bounds', () => {
+    expect(computeWheelIconSize(96, -100, 0)).toBe(108);
+    expect(computeWheelIconSize(96, 100, 0)).toBe(84);
+    expect(computeWheelIconSize(96, -3, 1)).toBeCloseTo(101.76);
+    expect(computeWheelIconSize(158, -200, 0)).toBe(160);
+    expect(computeWheelIconSize(58, 200, 0)).toBe(56);
+  });
+
+  it('maps F5 and Ctrl/Cmd+R to refresh current directory instead of reloading the app', () => {
+    expect(matchKeyAction(new KeyboardEvent('keydown', { key: 'F5' }), 'windows')).toBe('refresh');
+    expect(matchKeyAction(new KeyboardEvent('keydown', { key: 'F5' }), 'macos')).toBe('refresh');
+    expect(matchKeyAction(new KeyboardEvent('keydown', { key: 'r', ctrlKey: true }), 'windows')).toBe('refresh');
+    expect(matchKeyAction(new KeyboardEvent('keydown', { key: 'r', metaKey: true }), 'macos')).toBe('refresh');
   });
 });

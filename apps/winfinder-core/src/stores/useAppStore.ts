@@ -17,13 +17,13 @@ import {
   type VolumeInfo,
 } from '@winfinder/shared-types';
 import type { ThemeManifest } from '@winfinder/theme-sdk';
-import { wfClient } from '../ipc/client';
+import { wfClient, type LaunchTarget } from '../ipc/client';
 import { applyActiveTheme, loadRegisteredThemes, resolveColorMode } from '../themes/registry';
 import {
   createBuiltinPluginRecords,
   type LoadedPluginRecord,
 } from '../plugins/pluginHost';
-import { basename, joinPath, parentPath } from '../utils/format';
+import { basename, ICON_SIZE_MAX, ICON_SIZE_MIN, joinPath, parentPath } from '../utils/format';
 
 export interface TabState {
   id: string;
@@ -103,6 +103,8 @@ interface AppStoreState {
   quickLookEntry: FileEntry | null;
   getInfoEntry: FileEntry | null;
   batchRenameOpen: boolean;
+  archiveModal: { mode: 'compress'; entries: FileEntry[] } | { mode: 'extract'; entry: FileEntry } | null;
+  pdfPasswordEntry: FileEntry | null;
   aboutOpen: boolean;
   settingsOpen: boolean;
   pathBarEditing: boolean;
@@ -122,6 +124,7 @@ interface AppStoreState {
   cycleTab: (delta: 1 | -1) => void;
   reorderTabs: (fromId: string, toId: string) => void;
   navigate: (path: string, tabId?: string) => Promise<void>;
+  openTarget: (target: LaunchTarget) => Promise<void>;
   goBack: () => Promise<void>;
   goForward: () => Promise<void>;
   goParent: () => Promise<void>;
@@ -172,6 +175,8 @@ interface AppStoreState {
   setQuickLookEntry: (entry: FileEntry | null) => void;
   setGetInfoEntry: (entry: FileEntry | null) => void;
   setBatchRenameOpen: (open: boolean) => void;
+  setArchiveModal: (modal: AppStoreState['archiveModal']) => void;
+  setPdfPasswordEntry: (entry: FileEntry | null) => void;
   setAboutOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
   setPathBarEditing: (editing: boolean) => void;
@@ -203,6 +208,12 @@ function getActiveTab(state: { tabs: TabState[]; activeTabId: string }): TabStat
 
 let unlistenFs: (() => void) | null = null;
 let unlistenFocus: (() => void) | null = null;
+let unlistenOpenTarget: (() => void) | null = null;
+let iconSizePersistTimer: number | null = null;
+
+function normalizePathKey(p: string): string {
+  return p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+}
 
 export const useAppStore = create<AppStoreState>((set, get) => {
   const initialSettings: AppSettings = { ...DEFAULT_APP_SETTINGS };
@@ -441,19 +452,22 @@ export const useAppStore = create<AppStoreState>((set, get) => {
     quickLookEntry: null,
     getInfoEntry: null,
     batchRenameOpen: false,
+    archiveModal: null,
+    pdfPasswordEntry: null,
     aboutOpen: false,
     settingsOpen: false,
     pathBarEditing: false,
     searchFocusNonce: 0,
 
     async init() {
-      const [sys, savedSettings, meta, vols, vfolders, sidecar] = await Promise.all([
+      const [sys, savedSettings, meta, vols, vfolders, sidecar, launchTarget] = await Promise.all([
         wfClient.getSystemInfo(),
         wfClient.loadSettings(),
         wfClient.getMetadata(),
         wfClient.listVolumes(),
         wfClient.listVirtualFolders(),
         wfClient.getSidecarStatus(),
+        wfClient.takeLaunchTarget(),
       ]);
 
       const mergedSettings: AppSettings = {
@@ -476,7 +490,7 @@ export const useAppStore = create<AppStoreState>((set, get) => {
         new Set(mergedSettings.disabledPluginIds),
       );
 
-      const startPath = sys.homePath || 'C:\\Users\\Demo';
+      const startPath = launchTarget?.dir || sys.homePath || 'C:\\Users\\Demo';
       const firstTab = createTabObject(startPath, mergedSettings);
 
       set({
@@ -495,6 +509,16 @@ export const useAppStore = create<AppStoreState>((set, get) => {
 
       applyThemeNow(theme, mergedSettings, true, false, true);
       await get().navigate(startPath, firstTab.id);
+      if (launchTarget?.selectPath) {
+        const want = normalizePathKey(launchTarget.selectPath);
+        const match = get().entries.find((e) => normalizePathKey(e.path) === want)?.path;
+        if (match) {
+          set({ selectedPaths: [match], anchorPath: match });
+          requestAnimationFrame(() => {
+            document.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+          });
+        }
+      }
 
       if (!unlistenFs) {
         unlistenFs = await wfClient.onFsChanged((ev) => {
@@ -507,6 +531,11 @@ export const useAppStore = create<AppStoreState>((set, get) => {
       if (!unlistenFocus) {
         unlistenFocus = await wfClient.window.onFocusChange((focused) => {
           get().setFocused(focused);
+        });
+      }
+      if (!unlistenOpenTarget) {
+        unlistenOpenTarget = await wfClient.onOpenTarget((target) => {
+          void get().openTarget(target);
         });
       }
     },
@@ -641,6 +670,32 @@ export const useAppStore = create<AppStoreState>((set, get) => {
             body: fsErr.message ?? 'Administrator permissions required.',
             level: 'error',
             uacRecommended: fsErr.uacRecommended,
+          });
+        }
+      }
+    },
+
+    async openTarget(target) {
+      const state = get();
+      const targetKey = normalizePathKey(target.dir);
+      const existing = state.tabs.find((t) => normalizePathKey(t.path) === targetKey);
+      let tabId: string;
+      if (existing) {
+        tabId = existing.id;
+        set({ activeTabId: tabId, renamingPath: null });
+      } else {
+        const tab = createTabObject(target.dir, state.settings);
+        tabId = tab.id;
+        set({ tabs: [...state.tabs, tab], activeTabId: tabId, selectedPaths: [], renamingPath: null });
+      }
+      await get().navigate(target.dir, tabId);
+      if (target.selectPath) {
+        const want = normalizePathKey(target.selectPath);
+        const match = get().entries.find((e) => normalizePathKey(e.path) === want)?.path;
+        if (match) {
+          set({ selectedPaths: [match], anchorPath: match });
+          requestAnimationFrame(() => {
+            document.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
           });
         }
       }
@@ -1064,9 +1119,15 @@ export const useAppStore = create<AppStoreState>((set, get) => {
     },
 
     setIconSize(size) {
-      const nextSettings = { ...get().settings, iconSize: Math.max(56, Math.min(160, size)) };
+      const clamped = Math.round(Math.max(ICON_SIZE_MIN, Math.min(ICON_SIZE_MAX, size)));
+      if (get().settings.iconSize === clamped) return;
+      const nextSettings = { ...get().settings, iconSize: clamped };
       set({ settings: nextSettings });
-      persistSettings(nextSettings);
+      if (iconSizePersistTimer !== null) window.clearTimeout(iconSizePersistTimer);
+      iconSizePersistTimer = window.setTimeout(() => {
+        iconSizePersistTimer = null;
+        persistSettings(get().settings);
+      }, 250);
     },
 
     toggleSidebar() {
@@ -1110,6 +1171,14 @@ export const useAppStore = create<AppStoreState>((set, get) => {
 
     setBatchRenameOpen(open) {
       set({ batchRenameOpen: open });
+    },
+
+    setArchiveModal(modal) {
+      set({ archiveModal: modal });
+    },
+
+    setPdfPasswordEntry(entry) {
+      set({ pdfPasswordEntry: entry });
     },
 
     setAboutOpen(open) {

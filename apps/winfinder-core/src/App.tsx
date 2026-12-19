@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { FolderOpen } from 'lucide-react';
 import { useAppStore, filterVisibleEntries } from './stores/useAppStore';
-import { isFolderKind, sortEntries } from './utils/format';
+import { computeWheelIconSize, isFolderKind, sortEntries } from './utils/format';
 import { matchKeyAction } from './utils/keymap';
 import { TitleToolbar } from './components/TitleToolbar';
 import { TabBar } from './components/TabBar';
@@ -18,6 +18,8 @@ import { ContextMenu } from './components/ContextMenu';
 import { TransferQueue } from './components/TransferQueue';
 import { ConflictModal } from './components/ConflictModal';
 import { BatchRenameModal } from './components/BatchRenameModal';
+import { ArchiveModal } from './components/ArchiveModal';
+import { PdfPasswordModal } from './components/PdfPasswordModal';
 import { GetInfoModal } from './components/GetInfoModal';
 import { AboutModal } from './components/AboutModal';
 import { SettingsModal } from './components/SettingsModal';
@@ -47,6 +49,29 @@ export const App: React.FC = () => {
     void init();
   }, [init]);
 
+  const wheelIconSizeRef = useRef<number | null>(null);
+  useEffect(() => {
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      // Always block WebView/browser page zoom on Ctrl/Cmd+scroll.
+      e.preventDefault();
+      const state = useAppStore.getState();
+      const tab = state.tabs.find((t) => t.id === state.activeTabId) ?? state.tabs[0];
+      if (!tab || tab.viewMode !== 'icon') return;
+      const storeSize = state.settings.iconSize;
+      const base =
+        wheelIconSizeRef.current !== null && Math.round(wheelIconSizeRef.current) === storeSize
+          ? wheelIconSizeRef.current
+          : storeSize;
+      const nextFloat = computeWheelIconSize(base, e.deltaY, e.deltaMode);
+      wheelIconSizeRef.current = nextFloat;
+      const nextRounded = Math.round(nextFloat);
+      if (nextRounded !== storeSize) state.setIconSize(nextRounded);
+    };
+    window.addEventListener('wheel', onWheel, { passive: false });
+    return () => window.removeEventListener('wheel', onWheel);
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const state = useAppStore.getState();
@@ -68,6 +93,14 @@ export const App: React.FC = () => {
         }
         if (state.batchRenameOpen) {
           state.setBatchRenameOpen(false);
+          return;
+        }
+        if (state.archiveModal) {
+          state.setArchiveModal(null);
+          return;
+        }
+        if (state.pdfPasswordEntry) {
+          state.setPdfPasswordEntry(null);
           return;
         }
         if (state.settingsOpen) {
@@ -93,8 +126,13 @@ export const App: React.FC = () => {
           if (firstSelected) {
             e.preventDefault();
             if (isFolderKind(firstSelected.kind)) void state.navigate(firstSelected.path);
+            else if (firstSelected.extension === 'zip') state.setArchiveModal({ mode: 'extract', entry: firstSelected });
             else void wfClient.openDefault(firstSelected.path);
           }
+          break;
+        case 'refresh':
+          e.preventDefault();
+          void state.refresh();
           break;
         case 'rename':
           if (firstSelected) {
@@ -318,6 +356,8 @@ export const App: React.FC = () => {
       <TransferQueue />
       <ConflictModal />
       <BatchRenameModal />
+      <ArchiveModal />
+      <PdfPasswordModal />
       <GetInfoModal />
       <AboutModal />
       <SettingsModal />

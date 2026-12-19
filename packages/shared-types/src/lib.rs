@@ -419,6 +419,129 @@ pub struct ZipEntryInfo {
     pub size_bytes: u64,
     pub compressed_bytes: u64,
     pub is_dir: bool,
+    #[serde(default)]
+    pub encrypted: bool,
+    #[serde(default)]
+    pub method: String,
+    #[serde(default)]
+    pub crc32: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub modified: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ZipInspectResult {
+    pub path: String,
+    pub comment: String,
+    pub entry_count: usize,
+    pub total_uncompressed: u64,
+    pub total_compressed: u64,
+    pub has_encrypted: bool,
+    pub entries: Vec<ZipEntryInfo>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ZipCompressOptions {
+    pub output_zip: String,
+    /// "store" | "deflate" | "bzip2" | "zstd"
+    #[serde(default = "default_zip_method")]
+    pub method: String,
+    /// 0 (store) .. 9 (maximum)
+    #[serde(default = "default_zip_level")]
+    pub level: i64,
+    #[serde(default)]
+    pub password: Option<String>,
+    #[serde(default = "default_true")]
+    pub include_root_folder: bool,
+    #[serde(default)]
+    pub exclude_patterns: Vec<String>,
+    #[serde(default)]
+    pub comment: Option<String>,
+}
+
+fn default_zip_method() -> String {
+    "deflate".to_string()
+}
+fn default_zip_level() -> i64 {
+    6
+}
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ZipExtractOptions {
+    pub dest_dir: String,
+    #[serde(default)]
+    pub password: Option<String>,
+    #[serde(default)]
+    pub selected_entries: Option<Vec<String>>,
+    #[serde(default = "default_zip_conflict")]
+    pub strategy: ConflictStrategy,
+    #[serde(default = "default_true")]
+    pub preserve_paths: bool,
+}
+
+fn default_zip_conflict() -> ConflictStrategy {
+    ConflictStrategy::Replace
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ZipExtractReport {
+    pub extracted_count: usize,
+    pub skipped_count: usize,
+    pub renamed_count: usize,
+    pub dest_dir: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ZipTestFailure {
+    pub name: String,
+    pub error: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ZipTestReport {
+    pub total_entries: usize,
+    pub ok_count: usize,
+    pub failed_entries: Vec<ZipTestFailure>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PdfInfo {
+    pub path: String,
+    pub encrypted: bool,
+    pub version: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub page_count: Option<usize>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PdfEncryptOptions {
+    pub path: String,
+    #[serde(default)]
+    pub output_path: Option<String>,
+    #[serde(default)]
+    pub current_password: Option<String>,
+    pub user_password: String,
+    #[serde(default)]
+    pub owner_password: Option<String>,
+    #[serde(default = "default_true")]
+    pub allow_print: bool,
+    #[serde(default = "default_true")]
+    pub allow_copy: bool,
+    #[serde(default = "default_true")]
+    pub allow_modify: bool,
+    #[serde(default = "default_true")]
+    pub allow_annotate: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

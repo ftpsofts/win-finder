@@ -1,13 +1,18 @@
 pub mod chrome;
 pub mod engine;
+pub mod launch;
+pub mod pdf_tools;
 pub mod plugin_protocol;
+pub mod shell_menu;
 pub mod sidecar;
 
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use engine::{
-    shared_lru_cache, zip_compress, zip_extract, zip_list, DebouncedWatcher,
+    shared_lru_cache, zip_compress, zip_compress_with_options, zip_extract,
+    zip_extract_with_options, zip_inspect, zip_list, zip_test, DebouncedWatcher,
     EnumerationCoordinator, PersistenceStore, ThumbnailLruCache,
 };
+use launch::LaunchTarget;
 use linux_fs_fallback::LinuxFsProvider;
 use plugin_protocol::{resolve_plugin_asset, PLUGIN_CSP_HEADER};
 use sidecar::{SidecarState, SidecarSupervisor};
@@ -17,9 +22,11 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
 use winfinder_shared_types::{
-    AclSummary, ColorTag, ConflictStrategy, DirListing, FileEntry, FsError, FsProvider,
-    MetadataStore, NativeMenuItem, ReadDirOptions, SidecarStatusEvent, SystemInfo,
-    ThumbnailPayload, TrashResult, VirtualFolder, VolumeInfo, ZipEntryInfo,
+    AclSummary, ColorTag, ConflictStrategy, DirListing, FileEntry, FsError, FsErrorCode,
+    FsProvider, MetadataStore, NativeMenuItem, PdfEncryptOptions, PdfInfo, ReadDirOptions,
+    SidecarStatusEvent, SystemInfo, ThumbnailPayload, TrashResult, VirtualFolder, VolumeInfo,
+    ZipCompressOptions, ZipEntryInfo, ZipExtractOptions, ZipExtractReport, ZipInspectResult,
+    ZipTestReport,
 };
 
 pub struct AppState {
@@ -30,6 +37,16 @@ pub struct AppState {
     pub persistence: Arc<PersistenceStore>,
     pub plugin_registry: Mutex<HashMap<String, PathBuf>>,
     pub sidecar: Arc<SidecarSupervisor>,
+    pub initial_launch_target: Mutex<Option<LaunchTarget>>,
+}
+
+#[tauri::command]
+fn wf_take_launch_target(state: State<'_, AppState>) -> Option<LaunchTarget> {
+    state
+        .initial_launch_target
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .take()
 }
 
 #[tauri::command]
@@ -63,9 +80,13 @@ async fn wf_read_dir(
         .read_dir(&path, options.clone(), cancel)
         .await;
     state.coordinator.finish(&options.tab_id, options.request_id);
-    tokio::task::spawn_blocking(move || {
-        let _ = watcher.watch(&watch_path);
-    });
+    // Skip watching transient ColumnView/ListView peeks so peeking subfolders never locks them.
+    if !options.tab_id.starts_with("col-") && !options.tab_id.starts_with("exp-") {
+        let owner = options.tab_id.clone();
+        tokio::task::spawn_blocking(move || {
+            let _ = watcher.watch_for_owner(&owner, &watch_path);
+        });
+    }
 
     let mut listing = res?;
     let meta = state.persistence.get_metadata();
@@ -141,7 +162,28 @@ async fn wf_rename(
     from: String,
     to: String,
 ) -> Result<FileEntry, FsError> {
-    state.provider.rename(&from, &to).await
+    let released = state.watcher.unwatch_subtree(&from);
+    let mut last_res = state.provider.rename(&from, &to).await;
+    // notify's Windows unwatch closes ReadDirectoryChangesW handles asynchronously.
+    if cfg!(windows) {
+        let mut attempts = 0;
+        while attempts < 8 {
+            match &last_res {
+                Err(e) if e.code == FsErrorCode::AccessDenied => {
+                    attempts += 1;
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                    last_res = state.provider.rename(&from, &to).await;
+                }
+                _ => break,
+            }
+        }
+    }
+    if last_res.is_err() && !released.is_empty() {
+        for (owner, path) in released {
+            let _ = state.watcher.watch_for_owner(&owner, &path);
+        }
+    }
+    last_res
 }
 
 #[tauri::command]
@@ -161,11 +203,21 @@ async fn wf_move(
     to: String,
     strategy: ConflictStrategy,
 ) -> Result<FileEntry, FsError> {
-    state.provider.move_item(&from, &to, strategy).await
+    let released = state.watcher.unwatch_subtree(&from);
+    let res = state.provider.move_item(&from, &to, strategy).await;
+    if res.is_err() && !released.is_empty() {
+        for (owner, path) in released {
+            let _ = state.watcher.watch_for_owner(&owner, &path);
+        }
+    }
+    res
 }
 
 #[tauri::command]
 async fn wf_trash(state: State<'_, AppState>, paths: Vec<String>) -> Result<TrashResult, FsError> {
+    for p in &paths {
+        let _ = state.watcher.unwatch_subtree(p);
+    }
     state.provider.trash(&paths).await
 }
 
@@ -174,6 +226,9 @@ async fn wf_delete_permanent(
     state: State<'_, AppState>,
     paths: Vec<String>,
 ) -> Result<(), FsError> {
+    for p in &paths {
+        let _ = state.watcher.unwatch_subtree(p);
+    }
     state.provider.delete_permanent(&paths).await
 }
 
@@ -213,6 +268,11 @@ async fn wf_get_native_context_menu(
     state: State<'_, AppState>,
     paths: Vec<String>,
 ) -> Result<Vec<NativeMenuItem>, FsError> {
+    if cfg!(windows) {
+        return tokio::task::spawn_blocking(move || shell_menu::get_native_context_menu(&paths))
+            .await
+            .map_err(|e| FsError::io("context-menu", e));
+    }
     state.provider.get_native_context_menu(&paths).await
 }
 
@@ -222,6 +282,11 @@ async fn wf_invoke_native_context_menu(
     paths: Vec<String>,
     verb: String,
 ) -> Result<(), FsError> {
+    if cfg!(windows) {
+        return tokio::task::spawn_blocking(move || shell_menu::invoke_native_context_menu(&paths, &verb))
+            .await
+            .map_err(|e| FsError::io("context-menu", e))?;
+    }
     state.provider.invoke_native_context_menu(&paths, &verb).await
 }
 
@@ -274,6 +339,80 @@ async fn wf_zip_compress(sources: Vec<String>, output_zip: String) -> Result<(),
     tokio::task::spawn_blocking(move || zip_compress(&sources, &output_zip))
         .await
         .map_err(|e| FsError::io("zip", e))?
+}
+
+#[tauri::command]
+async fn wf_zip_inspect(zip_path: String) -> Result<ZipInspectResult, FsError> {
+    tokio::task::spawn_blocking(move || zip_inspect(&zip_path))
+        .await
+        .map_err(|e| FsError::io("zip", e))?
+}
+
+#[tauri::command]
+async fn wf_zip_compress_with_options(
+    sources: Vec<String>,
+    options: ZipCompressOptions,
+) -> Result<(), FsError> {
+    tokio::task::spawn_blocking(move || zip_compress_with_options(&sources, &options))
+        .await
+        .map_err(|e| FsError::io("zip", e))?
+}
+
+#[tauri::command]
+async fn wf_zip_extract_with_options(
+    zip_path: String,
+    options: ZipExtractOptions,
+) -> Result<ZipExtractReport, FsError> {
+    tokio::task::spawn_blocking(move || zip_extract_with_options(&zip_path, &options))
+        .await
+        .map_err(|e| FsError::io("zip", e))?
+}
+
+#[tauri::command]
+async fn wf_zip_test(
+    zip_path: String,
+    password: Option<String>,
+) -> Result<ZipTestReport, FsError> {
+    tokio::task::spawn_blocking(move || zip_test(&zip_path, password.as_deref()))
+        .await
+        .map_err(|e| FsError::io("zip", e))?
+}
+
+#[tauri::command]
+async fn wf_pdf_info(path: String) -> Result<PdfInfo, FsError> {
+    tokio::task::spawn_blocking(move || pdf_tools::pdf_info(&path))
+        .await
+        .map_err(|e| FsError::io("pdf", e))?
+}
+
+#[tauri::command]
+async fn wf_pdf_unlock_base64(path: String, password: String) -> Result<String, FsError> {
+    tokio::task::spawn_blocking(move || {
+        let bytes = pdf_tools::pdf_decrypt_to_bytes(&path, &password)?;
+        Ok(BASE64.encode(bytes))
+    })
+    .await
+    .map_err(|e| FsError::io("pdf", e))?
+}
+
+#[tauri::command]
+async fn wf_pdf_set_password(options: PdfEncryptOptions) -> Result<String, FsError> {
+    tokio::task::spawn_blocking(move || pdf_tools::pdf_set_password(&options))
+        .await
+        .map_err(|e| FsError::io("pdf", e))?
+}
+
+#[tauri::command]
+async fn wf_pdf_remove_password(
+    path: String,
+    password: String,
+    output_path: Option<String>,
+) -> Result<String, FsError> {
+    tokio::task::spawn_blocking(move || {
+        pdf_tools::pdf_remove_password(&path, &password, output_path.as_deref())
+    })
+    .await
+    .map_err(|e| FsError::io("pdf", e))?
 }
 
 #[tauri::command]
@@ -416,6 +555,13 @@ fn install_panic_logger(data_root: &std::path::Path) {
 }
 
 pub fn run() {
+    let initial_launch_target = launch::parse_launch_target(std::env::args().skip(1));
+    if let Some(ref target) = initial_launch_target {
+        if launch::try_forward_to_existing(target) {
+            return;
+        }
+    }
+
     let provider: Arc<dyn FsProvider> = Arc::new(LinuxFsProvider::new());
     let coordinator = Arc::new(EnumerationCoordinator::new());
     let thumb_cache = shared_lru_cache();
@@ -442,6 +588,7 @@ pub fn run() {
             persistence,
             plugin_registry: Mutex::new(HashMap::new()),
             sidecar,
+            initial_launch_target: Mutex::new(initial_launch_target),
         })
         .register_uri_scheme_protocol("wf-plugin", |ctx, request| {
             let app = ctx.app_handle();
@@ -488,6 +635,7 @@ pub fn run() {
             let _ = watcher_for_setup.start_on(rt_handle.inner(), move |ev| {
                 let _ = handle.emit("fs://changed", ev);
             });
+            launch::spawn_launch_listener(app.handle().clone());
             tauri::async_runtime::spawn(async move {
                 if sidecar_for_setup.start().await.is_ok() {
                     let _ = sidecar_for_setup
@@ -499,6 +647,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             wf_get_system_info,
+            wf_take_launch_target,
             wf_read_dir,
             wf_cancel_request,
             wf_stat,
@@ -524,6 +673,14 @@ pub fn run() {
             wf_zip_list,
             wf_zip_extract,
             wf_zip_compress,
+            wf_zip_inspect,
+            wf_zip_compress_with_options,
+            wf_zip_extract_with_options,
+            wf_zip_test,
+            wf_pdf_info,
+            wf_pdf_unlock_base64,
+            wf_pdf_set_password,
+            wf_pdf_remove_password,
             wf_get_metadata,
             wf_set_tags,
             wf_save_settings,

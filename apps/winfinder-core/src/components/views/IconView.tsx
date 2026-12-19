@@ -41,8 +41,10 @@ export const IconView: React.FC<ViewProps> = ({ entries }) => {
     return () => obs.disconnect();
   }, []);
 
-  const cellWidth = Math.max(108, iconSize + 44);
-  const cellHeight = iconSize + 54;
+  const iconBoxHeight = Math.max(36, Math.round(iconSize * 0.72));
+  const iconGlyphSize = Math.max(32, Math.round(iconSize * 0.62));
+  const cellWidth = Math.max(96, iconSize + 36);
+  const cellHeight = iconBoxHeight + 64;
   const cols = Math.max(1, Math.floor((containerWidth - 24) / cellWidth));
   const rowCount = Math.ceil(entries.length / cols);
 
@@ -54,6 +56,11 @@ export const IconView: React.FC<ViewProps> = ({ entries }) => {
     estimateSize: () => cellHeight,
     overscan: 4,
   });
+
+  // Re-measure cached row heights immediately when Ctrl/Cmd+scroll resizes icons.
+  React.useEffect(() => {
+    rowVirtualizer.measure();
+  }, [cellHeight, rowVirtualizer]);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0 || e.target !== parentRef.current) return;
@@ -228,9 +235,9 @@ export const IconView: React.FC<ViewProps> = ({ entries }) => {
                   >
                     <div
                       className="wf-card-icon flex items-center justify-center"
-                      style={{ height: Math.max(40, iconSize - 24) }}
+                      style={{ height: iconBoxHeight }}
                     >
-                      <FileIcon entry={entry} size={Math.max(36, Math.round(iconSize * 0.56))} />
+                      <FileIcon entry={entry} size={iconGlyphSize} />
                     </div>
                     {isRenaming ? (
                       <InlineRenameInput entry={entry} className="px-1 py-0 text-xs text-center w-full outline-none" />

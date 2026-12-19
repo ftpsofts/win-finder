@@ -1,7 +1,7 @@
 {
   "name": "winfinder",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "WinFinder — Open-source Windows File Manager with swappable macOS Tahoe Liquid Glass UI by Fintech Point Software Solutions",
   "license": "Apache-2.0",
   "author": "Fintech Point Software Solutions",

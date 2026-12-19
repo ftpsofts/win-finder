@@ -12,7 +12,7 @@ body,
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background: var(--wf-bg-window);
+  background: transparent;
   color: var(--wf-text-primary);
   font-family: var(--wf-font-sans);
   font-size: var(--wf-font-size-md);
