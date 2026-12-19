@@ -5,6 +5,7 @@ import { useAppStore } from '../stores/useAppStore';
 import { isTauriRuntime, wfClient, type CtxMenuItemPayload } from '../ipc/client';
 import { gatherPluginMenuItems, runPluginCommand, type MergedPluginMenuItem } from '../plugins/pluginHost';
 import { resolveColorMode } from '../themes/registry';
+import { isPathInTrash } from '../utils/format';
 
 function isValidActionLabel(raw: string | undefined): boolean {
   const l = raw?.trim().toLowerCase() ?? '';
@@ -20,6 +21,9 @@ export const ContextMenu: React.FC = () => {
   const colorMode = useAppStore((s) => s.settings.colorMode);
   const plugins = useAppStore((s) => s.plugins);
   const clipboard = useAppStore((s) => s.clipboard);
+  const virtualFolders = useAppStore((s) => s.virtualFolders);
+  const entryCount = useAppStore((s) => s.entries.length);
+  const inTrash = isPathInTrash(activeTabPath, virtualFolders);
 
   const close = useAppStore((s) => s.closeContextMenu);
   const openEntry = useAppStore((s) => s.openEntry);
@@ -32,6 +36,9 @@ export const ContextMenu: React.FC = () => {
   const copyToClipboard = useAppStore((s) => s.copyToClipboard);
   const pasteIntoCurrent = useAppStore((s) => s.pasteIntoCurrent);
   const trashSelected = useAppStore((s) => s.trashSelected);
+  const restoreFromTrash = useAppStore((s) => s.restoreFromTrash);
+  const deletePermanentSelected = useAppStore((s) => s.deletePermanentSelected);
+  const emptyTrash = useAppStore((s) => s.emptyTrash);
   const createNewFolder = useAppStore((s) => s.createNewFolder);
   const createNewFile = useAppStore((s) => s.createNewFile);
   const setTagsForPaths = useAppStore((s) => s.setTagsForPaths);
@@ -108,7 +115,20 @@ export const ContextMenu: React.FC = () => {
         }
       };
 
-      if (menu.isBackground) {
+      if (inTrash) {
+        if (menu.isBackground) {
+          addItem('Empty Trash', () => void emptyTrash(), true, entryCount === 0);
+          addSep();
+          addItem('Refresh', () => void refresh());
+        } else {
+          if (first && menu.entries.length === 1) addItem('Rename', () => startRename(first.path));
+          addItem('Copy', () => copyToClipboard('copy', paths));
+          addItem('Cut', () => copyToClipboard('cut', paths));
+          addSep();
+          addItem('Restore', () => void restoreFromTrash(paths));
+          addItem('Delete Permanently', () => void deletePermanentSelected(paths), true);
+        }
+      } else if (menu.isBackground) {
         addItem('New Folder', () => void createNewFolder());
         addItem('New Text File', () => void createNewFile());
         addItem('Paste', () => void pasteIntoCurrent(), false, !clipboard);
@@ -252,6 +272,7 @@ export const ContextMenu: React.FC = () => {
       void wfClient.openCtxMenu(initial.payload, menu.x, menu.y, initial.width, initial.height);
 
       const loadExtras = async () => {
+        if (inTrash) return;
         if (menu.isBackground) {
           if (!activeTabPath) return;
           const nItems = await wfClient.getNativeContextMenu([activeTabPath]).catch(() => []);
@@ -285,7 +306,7 @@ export const ContextMenu: React.FC = () => {
     }
 
     // Non-Tauri browser/test fallback
-    if (menu.isBackground) {
+    if (menu.isBackground || inTrash) {
       setPluginItems([]);
       setNativeItems([]);
       return;
@@ -380,7 +401,24 @@ export const ContextMenu: React.FC = () => {
           transformOrigin: pos.origin,
         }}
       >
-        {menu.isBackground ? (
+        {inTrash ? (
+          menu.isBackground ? (
+            <>
+              {rowBtn('Empty Trash', () => void emptyTrash(), true, entryCount === 0)}
+              {divider('d-bg')}
+              {rowBtn('Refresh', () => void refresh())}
+            </>
+          ) : (
+            <>
+              {first && menu.entries.length === 1 && rowBtn('Rename', () => startRename(first.path))}
+              {rowBtn('Copy', () => copyToClipboard('copy', paths))}
+              {rowBtn('Cut', () => copyToClipboard('cut', paths))}
+              {divider('d-trash')}
+              {rowBtn('Restore', () => void restoreFromTrash(paths))}
+              {rowBtn('Delete Permanently', () => void deletePermanentSelected(paths), true)}
+            </>
+          )
+        ) : menu.isBackground ? (
           <>
             {rowBtn('New Folder', () => void createNewFolder())}
             {rowBtn('New Text File', () => void createNewFile())}

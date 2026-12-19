@@ -4,6 +4,7 @@ import {
   computeBatchRename,
   computeWheelIconSize,
   isMediaFile,
+  isPathInTrash,
   nextKeepBothName,
   renameSelectionRange,
   sortEntries,
@@ -86,6 +87,14 @@ describe('format & keymap utilities', () => {
     expect(sorted.length).toBe(50_000);
     expect(sorted[0]!.kind).toBe('directory');
     expect(sorted[sorted.length - 1]!.kind).toBe('file');
+  });
+
+  it('detects paths inside Trash across slashes, casing, and subfolders', () => {
+    const vfolders = [{ kind: 'recycleBin', path: 'C:\\Users\\Demo\\AppData\\Local\\Trash\\files\\' }];
+    expect(isPathInTrash('c:/users/demo/appdata/local/trash/files', vfolders)).toBe(true);
+    expect(isPathInTrash('C:\\Users\\Demo\\AppData\\Local\\Trash\\files\\OldFolder', vfolders)).toBe(true);
+    expect(isPathInTrash('C:\\Users\\Demo\\AppData\\Local\\Trash\\files2', vfolders)).toBe(false);
+    expect(isPathInTrash('C:\\Users\\Demo\\Desktop', vfolders)).toBe(false);
   });
 
   it('detects media files for 1-click Quick Look', () => {

@@ -22,6 +22,18 @@ export function isFolderKind(kind: EntryKind): boolean {
   return kind === 'directory' || kind === 'junction' || kind === 'virtual';
 }
 
+export function isPathInTrash(
+  path: string,
+  virtualFolders: ReadonlyArray<{ kind: string; path: string }>,
+): boolean {
+  const trash = virtualFolders.find((v) => v.kind === 'recycleBin');
+  if (!trash || !path) return false;
+  const norm = (s: string) => s.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+  const p = norm(path);
+  const t = norm(trash.path);
+  return p === t || p.startsWith(`${t}/`);
+}
+
 const MEDIA_EXTENSIONS = new Set([
   'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico', 'avif',
   'mp4', 'm4v', 'webm', 'mov', 'mkv', 'avi',

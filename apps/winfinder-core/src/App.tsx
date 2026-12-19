@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { FolderOpen } from 'lucide-react';
+import { FolderOpen, Trash2 } from 'lucide-react';
 import { useAppStore, filterVisibleEntries } from './stores/useAppStore';
-import { computeWheelIconSize, sortEntries } from './utils/format';
+import { computeWheelIconSize, isPathInTrash, sortEntries } from './utils/format';
 import { matchKeyAction } from './utils/keymap';
 import { TitleToolbar } from './components/TitleToolbar';
 import { TabBar } from './components/TabBar';
@@ -24,15 +24,22 @@ import { GetInfoModal } from './components/GetInfoModal';
 import { AboutModal } from './components/AboutModal';
 import { SettingsModal } from './components/SettingsModal';
 import { ErrorToastStack } from './components/ErrorToast';
+import { MacButton } from './components/MacControls';
 
 export const App: React.FC = () => {
   const init = useAppStore((s) => s.init);
   const initialized = useAppStore((s) => s.initialized);
   const activeTab = useAppStore((s) => s.tabs.find((t) => t.id === s.activeTabId) ?? s.tabs[0]!);
   const entries = useAppStore((s) => s.entries);
+  const virtualFolders = useAppStore((s) => s.virtualFolders);
+  const emptyTrash = useAppStore((s) => s.emptyTrash);
   const loading = useAppStore((s) => s.loading);
   const lastError = useAppStore((s) => s.lastError);
   const animFast = useAppStore((s) => s.activeTheme.animations.durationFastMs);
+  const inTrash = useMemo(
+    () => isPathInTrash(activeTab.path, virtualFolders),
+    [activeTab.path, virtualFolders],
+  );
 
   const visibleEntries = useMemo(
     () => filterVisibleEntries(entries, activeTab.activeTagFilter, activeTab.searchQuery),
@@ -237,7 +244,12 @@ export const App: React.FC = () => {
         case 'trash':
           if (state.selectedPaths.length > 0) {
             e.preventDefault();
-            void state.trashSelected();
+            const active = state.tabs.find((t) => t.id === state.activeTabId) ?? state.tabs[0];
+            if (active && isPathInTrash(active.path, state.virtualFolders)) {
+              void state.deletePermanentSelected();
+            } else {
+              void state.trashSelected();
+            }
           }
           break;
         case 'deletePermanent':
@@ -276,6 +288,38 @@ export const App: React.FC = () => {
       <div className="flex flex-1 min-h-0 overflow-hidden">
         <Sidebar />
         <main className="wf-content flex flex-col flex-1 min-w-0 min-h-0 relative">
+          {inTrash && (
+            <div
+              data-testid="trash-banner"
+              className="flex items-center justify-between gap-3 px-4 py-2 shrink-0 text-[12.5px]"
+              style={{
+                background: 'var(--wf-bg-surface)',
+                borderBottom: '1px solid var(--wf-border-subtle)',
+                color: 'var(--wf-text-secondary)',
+              }}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Trash2 size={14} style={{ color: 'var(--wf-icon-secondary)' }} />
+                <span className="font-medium truncate" style={{ color: 'var(--wf-text-primary)' }}>
+                  Trash
+                </span>
+                <span className="tabular-nums">
+                  {entries.length === 0
+                    ? 'Empty'
+                    : `${entries.length} ${entries.length === 1 ? 'item' : 'items'}`}
+                </span>
+              </div>
+              <MacButton
+                variant="danger"
+                data-testid="empty-trash-btn"
+                disabled={entries.length === 0}
+                onClick={() => void emptyTrash()}
+                className="py-1 px-3 text-[12px]"
+              >
+                Empty Trash
+              </MacButton>
+            </div>
+          )}
           <AnimatePresence mode="wait" initial={false}>
             {loading ? (
               <motion.div

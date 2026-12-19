@@ -693,18 +693,30 @@ impl FsProvider for LinuxFsProvider {
         let restore_root = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
         let items_owned = items.to_vec();
         tokio::task::spawn_blocking(move || {
-            for name in items_owned {
-                let src = trash_files.join(&name);
+            for item in items_owned {
+                let Some(fname) = PathBuf::from(&item).file_name().map(|n| n.to_os_string()) else {
+                    continue;
+                };
+                let src = trash_files.join(&fname);
                 if !src.exists() {
                     return Err(FsError::not_found(src.to_string_lossy()));
                 }
-                let raw_dst = restore_root.join(&name);
+                let raw_dst = restore_root.join(&fname);
                 let dst = if raw_dst.exists() {
                     next_keep_both_path(&raw_dst)
                 } else {
                     raw_dst
                 };
                 std::fs::rename(&src, &dst)
+                    .or_else(|_| {
+                        Self::copy_recursive(&src, &dst, ConflictStrategy::Replace)
+                            .map_err(|e| std::io::Error::other(e.message))?;
+                        if src.is_dir() {
+                            std::fs::remove_dir_all(&src)
+                        } else {
+                            std::fs::remove_file(&src)
+                        }
+                    })
                     .map_err(|e| FsError::from_io_error(src.to_string_lossy(), e))?;
             }
             Ok(())

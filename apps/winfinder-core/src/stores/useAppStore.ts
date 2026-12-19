@@ -149,6 +149,7 @@ interface AppStoreState {
   copyToClipboard: (mode: 'copy' | 'cut', paths?: string[]) => void;
   pasteIntoCurrent: () => Promise<void>;
   trashSelected: (paths?: string[]) => Promise<void>;
+  restoreFromTrash: (paths?: string[]) => Promise<void>;
   deletePermanentSelected: (paths?: string[]) => Promise<void>;
   emptyTrash: () => Promise<void>;
   moveEntriesToFolder: (sources: string[], destDir: string) => Promise<void>;
@@ -979,18 +980,56 @@ export const useAppStore = create<AppStoreState>((set, get) => {
       await get().refresh();
     },
 
+    async restoreFromTrash(paths) {
+      const target = paths ?? get().selectedPaths;
+      if (target.length === 0) return;
+      try {
+        await wfClient.restoreTrash(target);
+        set({ selectedPaths: [] });
+        get().pushToast({
+          title: 'Restored',
+          body: `${target.length} item(s) restored.`,
+          level: 'info',
+        });
+        await get().refresh();
+      } catch (err: unknown) {
+        get().pushToast({
+          title: 'Restore Failed',
+          body: (err as { message?: string })?.message ?? String(err),
+          level: 'error',
+        });
+      }
+    },
+
     async deletePermanentSelected(paths) {
       const target = paths ?? get().selectedPaths;
       if (target.length === 0) return;
-      await wfClient.deletePermanent(target);
-      set({ selectedPaths: [] });
-      await get().refresh();
+      try {
+        await wfClient.deletePermanent(target);
+        set({ selectedPaths: [] });
+        await get().refresh();
+      } catch (err: unknown) {
+        get().pushToast({
+          title: 'Delete Failed',
+          body: (err as { message?: string })?.message ?? String(err),
+          level: 'error',
+        });
+      }
     },
 
     async emptyTrash() {
-      await wfClient.emptyTrash();
-      get().pushToast({ title: 'Trash Emptied', body: 'Recycle Bin is now empty.', level: 'info' });
-      await get().refresh();
+      try {
+        await wfClient.emptyTrash();
+        set({ selectedPaths: [] });
+        get().pushToast({ title: 'Trash Emptied', body: 'Recycle Bin is now empty.', level: 'info' });
+        await get().refresh();
+      } catch (err: unknown) {
+        get().pushToast({
+          title: 'Empty Trash Failed',
+          body: (err as { message?: string })?.message ?? String(err),
+          level: 'error',
+        });
+      }
     },
 
     async moveEntriesToFolder(sources, destDir) {
