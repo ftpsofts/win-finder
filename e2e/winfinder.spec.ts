@@ -82,7 +82,7 @@ test.describe('WinFinder E2E', () => {
     // Settings hides dev-only stress/broken-plugin test buttons and enforces dark color-scheme
     await page.getByTestId('settings-btn').click();
     await expect(page.getByTestId('settings-modal')).toBeVisible();
-    await page.getByRole('button', { name: 'dark', exact: true }).click();
+    await page.getByRole('tab', { name: 'Dark', exact: true }).click();
     await expect(html).toHaveAttribute('data-wf-mode', 'dark');
     const scheme = await html.evaluate((el) => getComputedStyle(el).colorScheme);
     expect(scheme).toContain('dark');
@@ -94,6 +94,6 @@ test.describe('WinFinder E2E', () => {
     await page.getByTestId('about-btn').click();
     await expect(page.getByTestId('about-modal')).toBeVisible();
     await expect(page.getByText('Fintech Point Software Solutions').first()).toBeVisible();
-    await expect(page.getByRole('link', { name: /git\.ftpsofts\.com/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Git FTP Softs/ })).toBeVisible();
   });
 });
