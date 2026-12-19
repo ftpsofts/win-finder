@@ -300,28 +300,56 @@ mod tests {
 
     #[test]
     fn parses_explorer_select_comma_flag() {
-        let target = parse_launch_target([r"/select,C:\Users\Demo\report.pdf"]).unwrap();
-        assert_eq!(target.dir, r"C:\Users\Demo");
-        assert_eq!(target.select_path.as_deref(), Some(r"C:\Users\Demo\report.pdf"));
+        let (input, dir, sel) = if cfg!(windows) {
+            (r"/select,C:\Users\Demo\report.pdf", r"C:\Users\Demo", r"C:\Users\Demo\report.pdf")
+        } else {
+            ("/select,/home/demo/report.pdf", "/home/demo", "/home/demo/report.pdf")
+        };
+        let target = parse_launch_target([input]).unwrap();
+        assert_eq!(target.dir, dir);
+        assert_eq!(target.select_path.as_deref(), Some(sel));
     }
 
     #[test]
     fn parses_explorer_select_split_args_and_prefix_flags() {
-        let target =
-            parse_launch_target(["/e", "/select,", r"C:\My Folder\notes.txt"]).unwrap();
-        assert_eq!(target.dir, r"C:\My Folder");
-        assert_eq!(target.select_path.as_deref(), Some(r"C:\My Folder\notes.txt"));
+        let (arg, dir, sel) = if cfg!(windows) {
+            (r"C:\My Folder\notes.txt", r"C:\My Folder", r"C:\My Folder\notes.txt")
+        } else {
+            ("/home/My Folder/notes.txt", "/home/My Folder", "/home/My Folder/notes.txt")
+        };
+        let target = parse_launch_target(["/e", "/select,", arg]).unwrap();
+        assert_eq!(target.dir, dir);
+        assert_eq!(target.select_path.as_deref(), Some(sel));
     }
 
     #[test]
     fn parses_double_dash_select_flag() {
-        let target = parse_launch_target([r"--select=C:\Temp\a.txt"]).unwrap();
-        assert_eq!(target.dir, r"C:\Temp");
-        assert_eq!(target.select_path.as_deref(), Some(r"C:\Temp\a.txt"));
+        let (arg1, arg2, arg2_val, dir, sel1, sel2) = if cfg!(windows) {
+            (
+                r"--select=C:\Temp\a.txt",
+                "--select",
+                r"C:\Temp\b.txt",
+                r"C:\Temp",
+                r"C:\Temp\a.txt",
+                r"C:\Temp\b.txt",
+            )
+        } else {
+            (
+                "--select=/tmp/a.txt",
+                "--select",
+                "/tmp/b.txt",
+                "/tmp",
+                "/tmp/a.txt",
+                "/tmp/b.txt",
+            )
+        };
+        let target = parse_launch_target([arg1]).unwrap();
+        assert_eq!(target.dir, dir);
+        assert_eq!(target.select_path.as_deref(), Some(sel1));
 
-        let target2 = parse_launch_target(["--select", r"C:\Temp\b.txt"]).unwrap();
-        assert_eq!(target2.dir, r"C:\Temp");
-        assert_eq!(target2.select_path.as_deref(), Some(r"C:\Temp\b.txt"));
+        let target2 = parse_launch_target([arg2, arg2_val]).unwrap();
+        assert_eq!(target2.dir, dir);
+        assert_eq!(target2.select_path.as_deref(), Some(sel2));
     }
 
     #[test]
