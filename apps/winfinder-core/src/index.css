@@ -185,3 +185,182 @@ select optgroup {
   border: 2px solid transparent;
   background-clip: padding-box;
 }
+
+/* macOS System Settings style controls driven strictly by --wf-* tokens */
+.wf-mac-group {
+  background: var(--wf-bg-surface);
+  border: 1px solid var(--wf-border-subtle);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 var(--wf-border-specular);
+  overflow: hidden;
+}
+
+.wf-mac-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 14px;
+}
+
+.wf-mac-row + .wf-mac-row {
+  border-top: 1px solid var(--wf-border-subtle);
+}
+
+.wf-mac-switch {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  padding: 2px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 160ms ease, border-color 160ms ease;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
+.wf-mac-switch-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+}
+
+.wf-mac-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  gap: 2px;
+  background: var(--wf-bg-active);
+  border: 1px solid var(--wf-border-subtle);
+  border-radius: 9px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.wf-mac-segmented-btn {
+  position: relative;
+  border: none;
+  background: transparent;
+  padding: 4px 11px;
+  font-size: 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 140ms ease;
+}
+
+.wf-mac-segmented-thumb {
+  position: absolute;
+  inset: 0;
+  border-radius: 7px;
+  background: var(--wf-bg-tab-active);
+  border: 1px solid var(--wf-border-subtle);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16), inset 0 1px 0 var(--wf-border-specular);
+}
+
+.wf-mac-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 120ms ease, box-shadow 140ms ease;
+}
+
+.wf-mac-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.wf-mac-input,
+.wf-mac-select {
+  background: var(--wf-bg-surface);
+  color: var(--wf-text-primary);
+  border: 1px solid var(--wf-border-subtle);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  outline: none;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.wf-mac-input:focus,
+.wf-mac-select:focus {
+  border-color: var(--wf-accent);
+  box-shadow: 0 0 0 3px var(--wf-accent-soft), inset 0 1px 1px rgba(0, 0, 0, 0.06);
+}
+
+/* Native range sliders styled like macOS */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--wf-bg-active);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 0.5px solid var(--wf-border-strong);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.30);
+}
+
+input[type="range"]::-webkit-slider-thumb:active {
+  transform: scale(0.98);
+}
+
+/* Native checkboxes styled like macOS */
+input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 5px;
+  border: 1px solid var(--wf-border-strong);
+  background: var(--wf-bg-surface);
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 110ms ease;
+}
+
+input[type="checkbox"]:checked {
+  background: var(--wf-accent);
+  border-color: var(--wf-accent);
+}
+
+input[type="checkbox"]:checked::before {
+  content: "";
+  width: 8px;
+  height: 5px;
+  border-left: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  transform: rotate(-45deg) translate(0.5px, -0.5px);
+}
+
+input[type="checkbox"]:active {
+  transform: scale(0.9);
+}

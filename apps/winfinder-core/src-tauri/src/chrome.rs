@@ -49,17 +49,36 @@ pub fn apply_window_vibrancy(window: &tauri::WebviewWindow, preference: &str) {
     #[cfg(windows)]
     {
         let tier = detect_platform_tier();
-        // On Windows 10 we intentionally skip native Acrylic to avoid known Win10 drag-lag;
-        // the CSS translucent fallback handles glass rendering smoothly at 60-120fps.
-        if tier == PlatformTier::Win11 {
-            let _ = match preference {
-                "acrylic" => window_vibrancy::apply_acrylic(window, Some((24, 24, 28, 120))),
-                "css-only" => Ok(()),
-                _ => window_vibrancy::apply_mica(window, None),
-            };
+        let is_light = preference.ends_with("-light");
+        let base_pref = preference
+            .strip_suffix("-light")
+            .or_else(|| preference.strip_suffix("-dark"))
+            .unwrap_or(preference);
+
+        // Keep tint alpha ultra-low so the real desktop wallpaper and apps behind
+        // WinFinder remain genuinely visible through the frosted liquid glass.
+        let tint = if is_light {
+            (245, 250, 255, 22)
         } else {
-            let _ = window_vibrancy::clear_acrylic(window);
-            let _ = window_vibrancy::clear_mica(window);
+            (10, 16, 26, 20)
+        };
+
+        let _ = window_vibrancy::clear_mica(window);
+        let _ = window_vibrancy::clear_acrylic(window);
+        let _ = window_vibrancy::clear_blur(window);
+
+        if base_pref == "css-only" {
+            return;
+        }
+        if base_pref == "mica" && tier == PlatformTier::Win11 {
+            let _ = window_vibrancy::apply_mica(window, Some(!is_light));
+            return;
+        }
+        if tier == PlatformTier::Win11 {
+            let _ = window_vibrancy::apply_acrylic(window, Some(tint));
+        } else {
+            // Windows 10: DWM blur-behind gives true translucency over desktop/apps without Win10 acrylic drag lag.
+            let _ = window_vibrancy::apply_blur(window, Some(tint));
         }
     }
     #[cfg(not(windows))]

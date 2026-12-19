@@ -4,6 +4,7 @@ import type { PdfInfo } from '@winfinder/shared-types';
 import { useAppStore } from '../stores/useAppStore';
 import { wfClient } from '../ipc/client';
 import { MotionModal } from './MotionModal';
+import { MacButton, MacSegmentedControl } from './MacControls';
 import { joinPath } from '../utils/format';
 
 export const PdfPasswordModal: React.FC = () => {
@@ -134,26 +135,16 @@ export const PdfPasswordModal: React.FC = () => {
       </div>
 
       {info?.encrypted && (
-        <div className="flex gap-1 text-xs">
-          {([
-            ['remove', 'Remove Password'],
-            ['protect', 'Change Password'],
-          ] as const).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setMode(id)}
-              className="flex-1 py-1.5 border-none cursor-pointer"
-              style={{
-                background: mode === id ? 'var(--wf-accent)' : 'var(--wf-bg-hover)',
-                color: mode === id ? 'var(--wf-text-on-accent)' : 'var(--wf-text-primary)',
-                borderRadius: 'var(--wf-radius-control)',
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <MacSegmentedControl
+          layoutId="wf-pdf-mode-thumb"
+          fullWidth
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: 'remove', label: 'Remove Password' },
+            { value: 'protect', label: 'Change Password' },
+          ]}
+        />
       )}
 
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3 text-xs">
@@ -199,17 +190,10 @@ export const PdfPasswordModal: React.FC = () => {
         )}
 
         <div className="flex justify-end gap-2 pt-1">
-          <button type="button" onClick={() => setEntry(null)} className="px-3 py-1.5 border-none cursor-pointer" style={{ background: 'var(--wf-bg-hover)', color: 'var(--wf-text-primary)', borderRadius: 'var(--wf-radius-control)' }}>
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={busy}
-            className="px-3.5 py-1.5 font-medium border-none cursor-pointer disabled:opacity-50"
-            style={{ background: 'var(--wf-accent)', color: 'var(--wf-text-on-accent)', borderRadius: 'var(--wf-radius-control)' }}
-          >
+          <MacButton onClick={() => setEntry(null)}>Cancel</MacButton>
+          <MacButton type="submit" variant="primary" disabled={busy}>
             {busy ? 'Saving…' : mode === 'remove' ? 'Unlock PDF' : 'Set Password'}
-          </button>
+          </MacButton>
         </div>
       </form>
     </MotionModal>

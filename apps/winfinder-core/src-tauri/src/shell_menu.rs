@@ -169,24 +169,23 @@ fn shell_roots_for_path(path: &str) -> Vec<String> {
 }
 
 #[cfg(windows)]
-fn prettify_verb(name: &str) -> String {
-    let mut out = String::new();
-    for (i, ch) in name.chars().enumerate() {
-        if ch == '_' || ch == '-' {
-            out.push(' ');
-        } else if i == 0 {
-            out.extend(ch.to_uppercase());
-        } else {
-            out.push(ch);
-        }
-    }
-    out
-}
-
-#[cfg(windows)]
 fn clean_menu_label(raw: &str) -> String {
     // Strip Windows accelerator ampersands (e.g., "Open with &Code" -> "Open with Code").
     raw.replace('&', "").trim().to_string()
+}
+
+/// Returns `true` only when a shell verb has a real, human-readable label set
+/// (rejecting empty/missing names, unresolved `@dll,-id` MUI strings, and raw `{GUID}`s).
+pub fn is_valid_verb_label(raw: &str) -> bool {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.starts_with('@') {
+        return false;
+    }
+    if trimmed.starts_with('{') && trimmed.ends_with('}') && trimmed.len() >= 10 {
+        return false;
+    }
+    let cleaned = trimmed.replace('&', "");
+    !cleaned.trim().is_empty()
 }
 
 #[cfg(windows)]
@@ -224,16 +223,22 @@ fn discover_verbs(path: &str) -> Vec<(String, String, String)> {
             let Some(cmd_template) = reg_default_value(&cmd_key) else {
                 continue;
             };
+            if cmd_template.trim().is_empty() {
+                continue;
+            }
             // Skip hidden/disabled verbs.
             if reg_named_value(trimmed, "LegacyDisable").is_some()
                 || reg_named_value(trimmed, "ProgrammaticAccessOnly").is_some()
             {
                 continue;
             }
-            let raw_label = reg_named_value(trimmed, "MUIVerb")
-                .or_else(|| reg_default_value(trimmed))
-                .filter(|s| !s.starts_with('@'))
-                .unwrap_or_else(|| prettify_verb(verb_name));
+            // Only show verbs that explicitly define a real display name/value (no invented fallbacks).
+            let Some(raw_label) = reg_named_value(trimmed, "MUIVerb")
+                .filter(|s| is_valid_verb_label(s))
+                .or_else(|| reg_default_value(trimmed).filter(|s| is_valid_verb_label(s)))
+            else {
+                continue;
+            };
             let label = clean_menu_label(&raw_label);
             if label.is_empty() || !seen_labels.insert(label.to_ascii_lowercase()) {
                 continue;
@@ -372,5 +377,16 @@ mod tests {
     fn expands_windows_folder_placeholder() {
         let (_, args) = parse_shell_command(r#"wt.exe -d "%V""#, r"C:\Projects").unwrap();
         assert_eq!(args, vec!["-d", r"C:\Projects"]);
+    }
+
+    #[test]
+    fn filters_missing_mui_and_guid_verb_labels() {
+        assert!(!is_valid_verb_label(""));
+        assert!(!is_valid_verb_label("   "));
+        assert!(!is_valid_verb_label("&"));
+        assert!(!is_valid_verb_label("@efscore.dll,-101"));
+        assert!(!is_valid_verb_label("{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}"));
+        assert!(is_valid_verb_label("Open with &Code"));
+        assert!(is_valid_verb_label("Edit with Notepad++"));
     }
 }

@@ -1,7 +1,9 @@
 import React from 'react';
-import { X } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Check, X } from 'lucide-react';
 import { useAppStore } from '../stores/useAppStore';
 import { MotionModal } from './MotionModal';
+import { MacSegmentedControl, MacSwitch } from './MacControls';
 
 export const SettingsModal: React.FC = () => {
   const open = useAppStore((s) => s.settingsOpen);
@@ -24,150 +26,174 @@ export const SettingsModal: React.FC = () => {
       onClose={() => setOpen(false)}
       ariaLabel="Settings"
       testId="settings-modal"
-      className="wf-glass-panel w-full max-w-lg p-5 flex flex-col gap-4 max-h-[82vh] overflow-y-auto"
+      className="wf-glass-panel w-full max-w-lg p-5 flex flex-col gap-5 max-h-[84vh] overflow-y-auto"
     >
-        <div className="flex items-center justify-between">
-          <div className="wf-font-display text-[16px] font-semibold">Settings, Themes &amp; Plugins</div>
-          <button type="button" onClick={() => setOpen(false)} className="border-none bg-transparent cursor-pointer" style={{ color: 'var(--wf-icon-secondary)' }}>
-            <X size={16} />
-          </button>
+      <div className="flex items-center justify-between">
+        <div>
+          <div className="wf-font-display text-[17px] font-semibold">Settings</div>
+          <div className="text-[12px]" style={{ color: 'var(--wf-text-muted)' }}>
+            Appearance, behavior, themes, and plugins
+          </div>
         </div>
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.9 }}
+          aria-label="Close settings"
+          onClick={() => setOpen(false)}
+          className="wf-hover-btn w-7 h-7 rounded-full border-none bg-transparent cursor-pointer inline-flex items-center justify-center"
+          style={{ color: 'var(--wf-icon-secondary)' }}
+        >
+          <X size={15} />
+        </motion.button>
+      </div>
 
-        {/* Theme Switcher */}
-        <section className="flex flex-col gap-2">
-          <div className="text-xs font-semibold">Active Theme (Live Hot-Swap)</div>
-          <div className="grid grid-cols-1 gap-2">
-            {themes.map((t) => {
-              const active = t.id === activeTheme.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  data-testid={`theme-option-${t.id}`}
-                  onClick={() => switchTheme(t.id)}
-                  className="text-left p-3 cursor-pointer flex items-center justify-between"
-                  style={{
-                    background: active ? 'var(--wf-accent-soft)' : 'var(--wf-bg-surface)',
-                    border: active ? '1px solid var(--wf-accent)' : '1px solid var(--wf-border-subtle)',
-                    borderRadius: 'var(--wf-radius-control)',
-                    color: 'var(--wf-text-primary)',
-                  }}
-                >
-                  <div>
-                    <div className="text-xs font-semibold">{t.name}</div>
-                    <div className="text-[11px]" style={{ color: 'var(--wf-text-secondary)' }}>
-                      Controls: {t.layout.controlsPosition} · Toolbar: {t.layout.toolbarStyle} · Blur: {t.layout.backdropBlur}
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-mono">{t.id}</span>
-                </button>
-              );
-            })}
+      {/* Appearance */}
+      <section className="flex flex-col gap-2">
+        <div className="px-1 text-[11.5px] font-semibold" style={{ color: 'var(--wf-text-secondary)' }}>
+          Appearance
+        </div>
+        <div className="wf-mac-group">
+          <div className="wf-mac-row text-[13px]">
+            <span className="font-medium">Color Mode</span>
+            <MacSegmentedControl
+              layoutId="wf-settings-mode-thumb"
+              value={settings.colorMode}
+              onChange={setColorMode}
+              options={[
+                { value: 'system', label: 'System' },
+                { value: 'light', label: 'Light' },
+                { value: 'dark', label: 'Dark' },
+              ]}
+            />
           </div>
-        </section>
-
-        {/* Appearance Mode */}
-        <section className="flex items-center justify-between text-xs">
-          <span>Color Mode</span>
-          <div className="flex gap-1">
-            {(['system', 'light', 'dark'] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setColorMode(m)}
-                className="px-2.5 py-1 capitalize border-none cursor-pointer"
-                style={{
-                  background: settings.colorMode === m ? 'var(--wf-accent)' : 'var(--wf-bg-hover)',
-                  color: settings.colorMode === m ? 'var(--wf-text-on-accent)' : 'var(--wf-text-primary)',
-                  borderRadius: 'var(--wf-radius-control)',
-                }}
-              >
-                {m}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* Keymap Preset */}
-        <section className="flex items-center justify-between text-xs">
-          <div>
-            <div className="font-medium">Keymap Preset</div>
-            <div className="text-[11px]" style={{ color: 'var(--wf-text-muted)' }}>
-              {settings.keymapPreset === 'windows' ? 'Enter opens · F2 renames' : 'Enter renames · Ctrl/⌘+O opens'}
+          <div className="wf-mac-row text-[13px]">
+            <div>
+              <div className="font-medium">Icon Size</div>
+              <div className="text-[11.5px] tabular-nums" style={{ color: 'var(--wf-text-muted)' }}>
+                {settings.iconSize}px · Ctrl/Cmd + Scroll in Icon View
+              </div>
             </div>
+            <input
+              type="range"
+              min={56}
+              max={160}
+              value={settings.iconSize}
+              onChange={(e) => setIconSize(Number(e.target.value))}
+              className="w-36"
+            />
           </div>
-          <div className="flex gap-1">
-            {(['windows', 'macos'] as const).map((p) => (
-              <button
-                key={p}
-                type="button"
-                data-testid={`keymap-${p}`}
-                onClick={() => setKeymapPreset(p)}
-                className="px-2.5 py-1 border-none cursor-pointer"
-                style={{
-                  background: settings.keymapPreset === p ? 'var(--wf-accent)' : 'var(--wf-bg-hover)',
-                  color: settings.keymapPreset === p ? 'var(--wf-text-on-accent)' : 'var(--wf-text-primary)',
-                  borderRadius: 'var(--wf-radius-control)',
-                }}
-              >
-                {p === 'windows' ? 'Windows' : 'macOS'}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        {/* Hidden Files & Icon Size */}
-        <section className="flex items-center justify-between text-xs">
-          <span>Show Hidden &amp; System Files</span>
-          <input type="checkbox" checked={settings.showHiddenFiles} onChange={() => void toggleHiddenFiles()} />
-        </section>
-
-        <section className="flex items-center justify-between gap-4 text-xs">
-          <span>Icon Size ({settings.iconSize}px)</span>
-          <input type="range" min={56} max={160} value={settings.iconSize} onChange={(e) => setIconSize(Number(e.target.value))} />
-        </section>
-
-        {/* Plugins */}
-        <section className="flex flex-col gap-2">
-          <div className="text-xs font-semibold">Installed Plugins</div>
-          {plugins.length === 0 ? (
-            <div
-              className="p-2.5 text-xs"
-              style={{
-                background: 'var(--wf-bg-surface)',
-                border: '1px solid var(--wf-border-subtle)',
-                borderRadius: 'var(--wf-radius-control)',
-                color: 'var(--wf-text-muted)',
-              }}
-            >
-              No optional UI plugins installed. Core shell integration runs via win32-shell-bridge.
+          <div className="wf-mac-row text-[13px]">
+            <div>
+              <div className="font-medium">Show Hidden &amp; System Files</div>
+              <div className="text-[11.5px]" style={{ color: 'var(--wf-text-muted)' }}>
+                Shortcut: Ctrl+Shift+. or Ctrl+H
+              </div>
             </div>
-          ) : (
-            plugins.map((p) => (
-              <div
-                key={p.manifest.id}
-                className="flex items-center justify-between p-2.5 text-xs"
+            <MacSwitch
+              checked={settings.showHiddenFiles}
+              onChange={() => void toggleHiddenFiles()}
+              label="Show Hidden and System Files"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Keyboard */}
+      <section className="flex flex-col gap-2">
+        <div className="px-1 text-[11.5px] font-semibold" style={{ color: 'var(--wf-text-secondary)' }}>
+          Keyboard
+        </div>
+        <div className="wf-mac-group">
+          <div className="wf-mac-row text-[13px]">
+            <div>
+              <div className="font-medium">Keymap Preset</div>
+              <div className="text-[11.5px]" style={{ color: 'var(--wf-text-muted)' }}>
+                {settings.keymapPreset === 'windows'
+                  ? 'Enter opens · F2 renames · F5 refreshes'
+                  : 'Enter renames · Ctrl/⌘+O opens · F5 refreshes'}
+              </div>
+            </div>
+            <MacSegmentedControl
+              layoutId="wf-settings-keymap-thumb"
+              value={settings.keymapPreset}
+              onChange={setKeymapPreset}
+              options={[
+                { value: 'windows', label: 'Windows', testId: 'keymap-windows' },
+                { value: 'macos', label: 'macOS', testId: 'keymap-macos' },
+              ]}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Themes */}
+      <section className="flex flex-col gap-2">
+        <div className="px-1 text-[11.5px] font-semibold" style={{ color: 'var(--wf-text-secondary)' }}>
+          Theme
+        </div>
+        <div className="wf-mac-group">
+          {themes.map((t) => {
+            const active = t.id === activeTheme.id;
+            return (
+              <motion.button
+                key={t.id}
+                type="button"
+                whileTap={{ scale: 0.99 }}
+                data-testid={`theme-option-${t.id}`}
+                onClick={() => switchTheme(t.id)}
+                className="wf-mac-row w-full text-left border-none bg-transparent cursor-pointer transition-colors"
                 style={{
-                  background: 'var(--wf-bg-surface)',
-                  border: '1px solid var(--wf-border-subtle)',
-                  borderRadius: 'var(--wf-radius-control)',
+                  background: active ? 'var(--wf-accent-soft)' : 'transparent',
+                  color: 'var(--wf-text-primary)',
                 }}
               >
                 <div>
-                  <div className="font-medium">{p.manifest.name}</div>
-                  <div className="text-[11px]" style={{ color: 'var(--wf-text-secondary)' }}>
+                  <div className="text-[13px] font-medium">{t.name}</div>
+                  <div className="text-[11.5px]" style={{ color: 'var(--wf-text-secondary)' }}>
+                    Controls: {t.layout.controlsPosition} · Toolbar: {t.layout.toolbarStyle} · {t.layout.backdropBlur}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-[10.5px] font-mono" style={{ color: 'var(--wf-text-muted)' }}>
+                    {t.id}
+                  </span>
+                  {active && <Check size={15} style={{ color: 'var(--wf-accent)' }} />}
+                </div>
+              </motion.button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Plugins */}
+      <section className="flex flex-col gap-2">
+        <div className="px-1 text-[11.5px] font-semibold" style={{ color: 'var(--wf-text-secondary)' }}>
+          Plugins
+        </div>
+        <div className="wf-mac-group">
+          {plugins.length === 0 ? (
+            <div className="wf-mac-row text-[12px]" style={{ color: 'var(--wf-text-muted)' }}>
+              No UI plugins installed. Core shell integration runs natively.
+            </div>
+          ) : (
+            plugins.map((p) => (
+              <div key={p.manifest.id} className="wf-mac-row text-[13px]">
+                <div className="min-w-0">
+                  <div className="font-medium truncate">{p.manifest.name}</div>
+                  <div className="text-[11.5px] truncate" style={{ color: 'var(--wf-text-secondary)' }}>
                     {p.manifest.id} v{p.manifest.version}
                   </div>
                 </div>
-                <input
-                  type="checkbox"
+                <MacSwitch
                   checked={p.enabled}
                   onChange={() => togglePluginEnabled(p.manifest.id)}
+                  label={`Enable ${p.manifest.name}`}
                 />
               </div>
             ))
           )}
-        </section>
+        </div>
+      </section>
     </MotionModal>
   );
 };

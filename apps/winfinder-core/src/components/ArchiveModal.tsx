@@ -17,6 +17,7 @@ import type {
 import { useAppStore } from '../stores/useAppStore';
 import { wfClient } from '../ipc/client';
 import { MotionModal } from './MotionModal';
+import { MacButton, MacSegmentedControl, MacSwitch } from './MacControls';
 import { formatBytes, joinPath } from '../utils/format';
 
 const LEVEL_PRESETS = [
@@ -215,12 +216,14 @@ const CompressPane: React.FC<{
       </div>
 
       {/* Password Protect (AES-256) */}
-      <div className="p-3 flex flex-col gap-2" style={{ background: 'var(--wf-bg-surface)', border: '1px solid var(--wf-border-subtle)', borderRadius: 'var(--wf-radius-control)' }}>
-        <label className="flex items-center gap-2 cursor-pointer font-medium">
-          <input type="checkbox" checked={usePassword} onChange={(e) => setUsePassword(e.target.checked)} />
-          <Lock size={13} />
-          <span>Password Protect (AES-256 Encryption)</span>
-        </label>
+      <div className="wf-mac-group p-3 flex flex-col gap-2.5">
+        <div className="flex items-center justify-between gap-2 font-medium">
+          <span className="flex items-center gap-2">
+            <Lock size={13} />
+            Password Protect (AES-256 Encryption)
+          </span>
+          <MacSwitch checked={usePassword} onChange={setUsePassword} label="Password Protect" />
+        </div>
         {usePassword && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
             <input
@@ -278,17 +281,10 @@ const CompressPane: React.FC<{
       )}
 
       <div className="flex justify-end gap-2 pt-1">
-        <button type="button" onClick={onClose} className="px-3 py-1.5 border-none cursor-pointer" style={{ background: 'var(--wf-bg-hover)', color: 'var(--wf-text-primary)', borderRadius: 'var(--wf-radius-control)' }}>
-          Cancel
-        </button>
-        <button
-          type="submit"
-          disabled={busy}
-          className="px-3.5 py-1.5 font-medium border-none cursor-pointer disabled:opacity-50"
-          style={{ background: 'var(--wf-accent)', color: 'var(--wf-text-on-accent)', borderRadius: 'var(--wf-radius-control)' }}
-        >
+        <MacButton onClick={onClose}>Cancel</MacButton>
+        <MacButton type="submit" variant="primary" disabled={busy}>
           {busy ? 'Compressing…' : 'Create ZIP'}
-        </button>
+        </MacButton>
       </div>
     </form>
   );
@@ -477,27 +473,16 @@ const ExtractPane: React.FC<{
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="flex flex-col gap-1">
           <span style={{ color: 'var(--wf-text-secondary)' }}>Extract To</span>
-          <div className="flex gap-1">
-            {([
-              ['subfolder', `Folder`],
-              ['here', 'Here'],
-              ['custom', 'Custom'],
-            ] as const).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setDestMode(id)}
-                className="px-2.5 py-1 border-none cursor-pointer"
-                style={{
-                  background: destMode === id ? 'var(--wf-accent)' : 'var(--wf-bg-hover)',
-                  color: destMode === id ? 'var(--wf-text-on-accent)' : 'var(--wf-text-primary)',
-                  borderRadius: 'var(--wf-radius-control)',
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <MacSegmentedControl
+            layoutId="wf-extract-dest-thumb"
+            value={destMode}
+            onChange={setDestMode}
+            options={[
+              { value: 'subfolder', label: 'Folder' },
+              { value: 'here', label: 'Here' },
+              { value: 'custom', label: 'Custom' },
+            ]}
+          />
           {destMode === 'custom' && (
             <input value={customDest} onChange={(e) => setCustomDest(e.target.value)} className="mt-1 px-2.5 py-1 outline-none font-mono text-[11px]" style={inputStyle} />
           )}
@@ -550,29 +535,15 @@ const ExtractPane: React.FC<{
       )}
 
       <div className="flex items-center justify-between pt-1">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void runTest()}
-          className="flex items-center gap-1.5 px-3 py-1.5 border-none cursor-pointer disabled:opacity-50"
-          style={{ background: 'var(--wf-bg-hover)', color: 'var(--wf-text-primary)', borderRadius: 'var(--wf-radius-control)' }}
-        >
+        <MacButton disabled={busy} onClick={() => void runTest()}>
           <ShieldCheck size={13} />
           Test Integrity
-        </button>
+        </MacButton>
         <div className="flex gap-2">
-          <button type="button" onClick={onClose} className="px-3 py-1.5 border-none cursor-pointer" style={{ background: 'var(--wf-bg-hover)', color: 'var(--wf-text-primary)', borderRadius: 'var(--wf-radius-control)' }}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void runExtract()}
-            className="px-3.5 py-1.5 font-medium border-none cursor-pointer disabled:opacity-50"
-            style={{ background: 'var(--wf-accent)', color: 'var(--wf-text-on-accent)', borderRadius: 'var(--wf-radius-control)' }}
-          >
+          <MacButton onClick={onClose}>Cancel</MacButton>
+          <MacButton variant="primary" disabled={busy} onClick={() => void runExtract()}>
             {busy ? 'Extracting…' : selected.size > 0 ? `Extract Selected (${selected.size})` : 'Extract All'}
-          </button>
+          </MacButton>
         </div>
       </div>
     </div>

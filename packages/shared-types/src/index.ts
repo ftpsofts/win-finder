@@ -345,7 +345,7 @@ export const REPO_METADATA = {
   productName: 'WinFinder',
   publisher: 'Fintech Point Software Solutions',
   license: 'Apache-2.0',
-  version: '0.1.3',
+  version: '0.1.4',
   githubUrl: 'https://github.com/fintechpoint/winfinder',
   forgejoUrl: 'https://git.ftpsofts.com/fintechpoint/winfinder',
   websiteUrl: 'https://ftpsofts.com',

@@ -234,7 +234,7 @@ export const useAppStore = create<AppStoreState>((set, get) => {
     const mode = resolveColorMode(settings.colorMode, theme);
     applyActiveTheme(theme, mode, tier, focused, maximized);
     if (syncVibrancy && theme.layout.vibrancyPreference) {
-      void wfClient.applyVibrancy(theme.layout.vibrancyPreference);
+      void wfClient.applyVibrancy(`${theme.layout.vibrancyPreference}-${mode}`);
     }
   };
 
@@ -1091,7 +1091,7 @@ export const useAppStore = create<AppStoreState>((set, get) => {
     setColorMode(mode) {
       const nextSettings = { ...get().settings, colorMode: mode };
       set({ settings: nextSettings });
-      applyThemeNow(get().activeTheme, nextSettings, get().focused, get().maximized);
+      applyThemeNow(get().activeTheme, nextSettings, get().focused, get().maximized, true);
       persistSettings(nextSettings);
     },
 
