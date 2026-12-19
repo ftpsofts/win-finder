@@ -64,6 +64,48 @@ export const wfClient = {
     return invoke<DirListing>('wf_read_dir', { path, options });
   },
 
+  async searchDir(
+    root: string,
+    query: string,
+    includeHidden: boolean,
+    tabId: string,
+    requestId: number,
+  ): Promise<FileEntry[]> {
+    if (isTauriRuntime()) {
+      return invoke<FileEntry[]>('wf_search_dir', {
+        root,
+        query,
+        includeHidden,
+        tabId,
+        requestId,
+      });
+    }
+    const needle = query.trim().toLowerCase();
+    if (!needle) return [];
+    const results: FileEntry[] = [];
+    const queue: string[] = [root];
+    const visited = new Set<string>();
+    while (queue.length > 0 && results.length < 500) {
+      const dir = queue.shift()!;
+      if (visited.has(dir)) continue;
+      visited.add(dir);
+      const listing = await testBridge.readDir(dir, {
+        tabId: `search:${tabId}`,
+        requestId,
+        includeHidden,
+        includeSystem: false,
+      });
+      for (const entry of listing.entries) {
+        if (entry.name.toLowerCase().includes(needle)) {
+          results.push(entry);
+          if (results.length >= 500) break;
+        }
+        if (entry.kind === 'directory') queue.push(entry.path);
+      }
+    }
+    return results;
+  },
+
   async cancelRequest(tabId: string, requestId?: number): Promise<boolean> {
     if (!isTauriRuntime()) return testBridge.cancelRequest(tabId, requestId);
     return invoke<boolean>('wf_cancel_request', { tabId, requestId });

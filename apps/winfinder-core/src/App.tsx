@@ -31,6 +31,8 @@ export const App: React.FC = () => {
   const initialized = useAppStore((s) => s.initialized);
   const activeTab = useAppStore((s) => s.tabs.find((t) => t.id === s.activeTabId) ?? s.tabs[0]!);
   const entries = useAppStore((s) => s.entries);
+  const searchResults = useAppStore((s) => s.searchResults);
+  const searchLoading = useAppStore((s) => s.searchLoading);
   const virtualFolders = useAppStore((s) => s.virtualFolders);
   const emptyTrash = useAppStore((s) => s.emptyTrash);
   const loading = useAppStore((s) => s.loading);
@@ -40,10 +42,14 @@ export const App: React.FC = () => {
     () => isPathInTrash(activeTab.path, virtualFolders),
     [activeTab.path, virtualFolders],
   );
+  const isSearching = activeTab.searchQuery.trim().length > 0;
 
   const visibleEntries = useMemo(
-    () => filterVisibleEntries(entries, activeTab.activeTagFilter, activeTab.searchQuery),
-    [entries, activeTab.activeTagFilter, activeTab.searchQuery],
+    () =>
+      isSearching && searchResults !== null
+        ? filterVisibleEntries(searchResults, activeTab.activeTagFilter, '')
+        : filterVisibleEntries(entries, activeTab.activeTagFilter, activeTab.searchQuery),
+    [entries, searchResults, isSearching, activeTab.activeTagFilter, activeTab.searchQuery],
   );
 
   const sortedEntries = useMemo(
@@ -359,9 +365,13 @@ export const App: React.FC = () => {
               >
                 <FolderOpen size={36} strokeWidth={1.3} />
                 <span>
-                  {activeTab.activeTagFilter
-                    ? `No items tagged "${activeTab.activeTagFilter}" in this folder`
-                    : 'This folder is empty'}
+                  {isSearching
+                    ? searchLoading
+                      ? `Searching for "${activeTab.searchQuery.trim()}"…`
+                      : `No items match "${activeTab.searchQuery.trim()}"`
+                    : activeTab.activeTagFilter
+                      ? `No items tagged "${activeTab.activeTagFilter}" in this folder`
+                      : 'This folder is empty'}
                 </span>
               </motion.div>
             ) : (

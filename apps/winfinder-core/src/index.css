@@ -23,6 +23,12 @@ body,
   user-select: none;
 }
 
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 html[data-wf-mode="dark"] {
   color-scheme: dark;
 }

@@ -15,6 +15,7 @@ import {
   Search,
   Settings,
   SlidersHorizontal,
+  X,
 } from 'lucide-react';
 import { useAppStore } from '../stores/useAppStore';
 import { isTauriRuntime, wfClient } from '../ipc/client';
@@ -290,24 +291,59 @@ export const TitleToolbar: React.FC = () => {
       {/* Search */}
       <div
         data-no-drag
-        className="flex items-center gap-1.5 px-2 py-1 shrink-0 w-40"
+        onMouseDown={(e) => e.stopPropagation()}
+        onClick={() => searchRef.current?.focus()}
+        className="flex items-center gap-1.5 px-2 py-1 shrink-0 w-44 cursor-text"
         style={{
           background: 'var(--wf-bg-hover)',
           border: '1px solid var(--wf-border-subtle)',
           borderRadius: 'var(--wf-radius-control)',
         }}
       >
-        <Search size={13} style={{ color: 'var(--wf-icon-secondary)' }} />
+        <Search size={13} className="shrink-0" style={{ color: 'var(--wf-icon-secondary)' }} />
         <input
           ref={searchRef}
           type="text"
           value={tab.searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
+          onMouseDown={(e) => e.stopPropagation()}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              e.stopPropagation();
+              setSearchQuery('');
+              searchRef.current?.blur();
+              return;
+            }
+            if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+              e.stopPropagation();
+            }
+          }}
           placeholder="Search"
           aria-label="Search folder"
-          className="bg-transparent border-none outline-none text-[13px] w-full"
-          style={{ color: 'var(--wf-text-primary)' }}
+          data-testid="search-input"
+          className="bg-transparent border-none outline-none text-[13px] w-full min-w-0"
+          style={{
+            color: 'var(--wf-text-primary)',
+            userSelect: 'text',
+            WebkitUserSelect: 'text',
+          }}
         />
+        {tab.searchQuery && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={(e) => {
+              e.stopPropagation();
+              setSearchQuery('');
+              searchRef.current?.focus();
+            }}
+            className="shrink-0 p-0 border-none bg-transparent cursor-pointer inline-flex items-center justify-center opacity-70 hover:opacity-100"
+            style={{ color: 'var(--wf-icon-secondary)' }}
+          >
+            <X size={12} />
+          </button>
+        )}
       </div>
 
       {!controlsLeft && <WindowControls />}

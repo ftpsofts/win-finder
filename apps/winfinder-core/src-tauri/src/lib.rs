@@ -101,6 +101,84 @@ async fn wf_read_dir(
 }
 
 #[tauri::command]
+async fn wf_search_dir(
+    state: State<'_, AppState>,
+    root: String,
+    query: String,
+    include_hidden: bool,
+    tab_id: String,
+    request_id: u64,
+) -> Result<Vec<FileEntry>, FsError> {
+    let needle = query.trim().to_lowercase();
+    if needle.is_empty() {
+        return Ok(Vec::new());
+    }
+    let search_owner = format!("search:{tab_id}");
+    let cancel = state.coordinator.begin(&search_owner, request_id);
+    let persistence = state.persistence.clone();
+
+    let res = tokio::task::spawn_blocking(move || {
+        use walkdir::WalkDir;
+        const MAX_RESULTS: usize = 500;
+        let mut results = Vec::new();
+        let meta = persistence.get_metadata();
+
+        let is_hidden_entry = |entry: &walkdir::DirEntry| -> bool {
+            let name = entry.file_name().to_string_lossy();
+            if name.starts_with('.') {
+                return true;
+            }
+            #[cfg(windows)]
+            {
+                use std::os::windows::fs::MetadataExt;
+                if let Ok(m) = entry.metadata() {
+                    const FILE_ATTRIBUTE_HIDDEN: u32 = 0x2;
+                    return (m.file_attributes() & FILE_ATTRIBUTE_HIDDEN) != 0;
+                }
+            }
+            false
+        };
+
+        let walker = WalkDir::new(&root)
+            .min_depth(1)
+            .follow_links(false)
+            .into_iter()
+            .filter_entry(|e| {
+                if e.depth() == 0 {
+                    return true;
+                }
+                include_hidden || !is_hidden_entry(e)
+            });
+
+        for item in walker {
+            if cancel.is_cancelled() || results.len() >= MAX_RESULTS {
+                break;
+            }
+            let Ok(dir_entry) = item else {
+                continue;
+            };
+            let name = dir_entry.file_name().to_string_lossy().to_lowercase();
+            if !name.contains(&needle) {
+                continue;
+            }
+            if let Ok(mut entry) = LinuxFsProvider::build_entry(dir_entry.path()) {
+                let key = winfinder_shared_types::normalize_cache_path(&entry.path);
+                if let Some(tags) = meta.tags_by_path.get(&key) {
+                    entry.tags = tags.clone();
+                }
+                results.push(entry);
+            }
+        }
+        results
+    })
+    .await
+    .map_err(|e| FsError::io("search", e))?;
+
+    state.coordinator.finish(&search_owner, request_id);
+    Ok(res)
+}
+
+#[tauri::command]
 fn wf_cancel_request(
     state: State<'_, AppState>,
     tab_id: String,
@@ -1035,6 +1113,7 @@ pub fn run() {
             wf_get_system_info,
             wf_take_launch_target,
             wf_read_dir,
+            wf_search_dir,
             wf_cancel_request,
             wf_stat,
             wf_list_volumes,

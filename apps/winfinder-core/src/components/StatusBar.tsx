@@ -6,15 +6,21 @@ export const StatusBar: React.FC = () => {
   const visible = useAppStore((s) => s.settings.statusBarVisible);
   const keymapPreset = useAppStore((s) => s.settings.keymapPreset);
   const allEntries = useAppStore((s) => s.entries);
+  const searchResults = useAppStore((s) => s.searchResults);
+  const searchLoading = useAppStore((s) => s.searchLoading);
   const activeTab = useAppStore((s) => s.tabs.find((t) => t.id === s.activeTabId) ?? s.tabs[0]!);
   const selectedPaths = useAppStore((s) => s.selectedPaths);
   const volumes = useAppStore((s) => s.volumes);
   const sidecarStatus = useAppStore((s) => s.sidecarStatus);
   const setKeymapPreset = useAppStore((s) => s.setKeymapPreset);
 
+  const isSearching = activeTab.searchQuery.trim().length > 0;
   const entries = useMemo(
-    () => filterVisibleEntries(allEntries, activeTab.activeTagFilter, activeTab.searchQuery),
-    [allEntries, activeTab.activeTagFilter, activeTab.searchQuery],
+    () =>
+      isSearching && searchResults !== null
+        ? filterVisibleEntries(searchResults, activeTab.activeTagFilter, '')
+        : filterVisibleEntries(allEntries, activeTab.activeTagFilter, activeTab.searchQuery),
+    [allEntries, searchResults, isSearching, activeTab.activeTagFilter, activeTab.searchQuery],
   );
 
   if (!visible) return null;
@@ -31,7 +37,10 @@ export const StatusBar: React.FC = () => {
       style={{ color: 'var(--wf-text-secondary)' }}
     >
       <div className="flex items-center gap-3">
-        <span>{entries.length.toLocaleString()} item{entries.length === 1 ? '' : 's'}</span>
+        <span>
+          {entries.length.toLocaleString()} item{entries.length === 1 ? '' : 's'}
+          {isSearching && (searchLoading ? ' (searching…)' : ' found')}
+        </span>
         {activeTab.activeTagFilter && (
           <span className="capitalize font-medium" style={{ color: 'var(--wf-accent)' }}>
             Tag: {activeTab.activeTagFilter}

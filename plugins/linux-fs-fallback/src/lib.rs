@@ -29,7 +29,7 @@ impl LinuxFsProvider {
             .map(|d| d.as_millis() as i64)
     }
 
-    fn build_entry(path: &Path) -> Result<FileEntry, FsError> {
+    pub fn build_entry(path: &Path) -> Result<FileEntry, FsError> {
         let symlink_meta = std::fs::symlink_metadata(path)
             .map_err(|e| FsError::from_io_error(path.to_string_lossy(), e))?;
         let is_symlink = symlink_meta.file_type().is_symlink();

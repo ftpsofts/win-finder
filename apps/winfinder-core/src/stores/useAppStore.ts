@@ -82,6 +82,8 @@ interface AppStoreState {
   activeTabId: string;
 
   entries: FileEntry[];
+  searchResults: FileEntry[] | null;
+  searchLoading: boolean;
   loading: boolean;
   lastError: string | null;
   columnEntriesByPath: Record<string, FileEntry[]>;
@@ -413,6 +415,9 @@ export const useAppStore = create<AppStoreState>((set, get) => {
     }, 3500);
   };
 
+  let searchTimer: number | null = null;
+  let searchSeq = 0;
+
   return {
     initialized: false,
     systemInfo: null,
@@ -433,6 +438,8 @@ export const useAppStore = create<AppStoreState>((set, get) => {
     activeTabId: initialTab.id,
 
     entries: [],
+    searchResults: null,
+    searchLoading: false,
     loading: false,
     lastError: null,
     columnEntriesByPath: {},
@@ -621,10 +628,19 @@ export const useAppStore = create<AppStoreState>((set, get) => {
       if (!tab) return;
       const nextReqId = tab.requestId + 1;
 
+      if (searchTimer !== null) {
+        window.clearTimeout(searchTimer);
+        searchTimer = null;
+      }
+      searchSeq += 1;
+      void wfClient.cancelRequest(`search:${targetTabId}`);
+
       set((s) => ({
         loading: targetTabId === s.activeTabId ? true : s.loading,
         lastError: null,
         selectedPaths: targetTabId === s.activeTabId ? [] : s.selectedPaths,
+        searchResults: targetTabId === s.activeTabId ? null : s.searchResults,
+        searchLoading: targetTabId === s.activeTabId ? false : s.searchLoading,
         renamingPath: null,
         expandedListPaths: targetTabId === s.activeTabId ? {} : s.expandedListPaths,
         tabs: s.tabs.map((t) => {
@@ -781,9 +797,47 @@ export const useAppStore = create<AppStoreState>((set, get) => {
     },
 
     setSearchQuery(q) {
+      const state = get();
+      const tab = getActiveTab(state);
+      const tabId = tab.id;
+      const root = tab.path;
+      const trimmed = q.trim();
+
+      if (searchTimer !== null) {
+        window.clearTimeout(searchTimer);
+        searchTimer = null;
+      }
+      const reqId = ++searchSeq;
+
       set((s) => ({
+        searchResults: trimmed ? s.searchResults : null,
+        searchLoading: Boolean(trimmed),
         tabs: s.tabs.map((t) => (t.id === s.activeTabId ? { ...t, searchQuery: q } : t)),
       }));
+
+      if (!trimmed) {
+        void wfClient.cancelRequest(`search:${tabId}`);
+        return;
+      }
+
+      searchTimer = window.setTimeout(() => {
+        searchTimer = null;
+        void wfClient
+          .searchDir(root, trimmed, get().settings.showHiddenFiles, tabId, reqId)
+          .then((results) => {
+            if (reqId !== searchSeq) return;
+            const curTab = getActiveTab(get());
+            if (curTab.id !== tabId || curTab.path !== root || curTab.searchQuery.trim() !== trimmed) {
+              return;
+            }
+            set({ searchResults: results, searchLoading: false });
+          })
+          .catch(() => {
+            if (reqId === searchSeq) {
+              set({ searchLoading: false });
+            }
+          });
+      }, 150);
     },
 
     setTagFilter(tag) {
