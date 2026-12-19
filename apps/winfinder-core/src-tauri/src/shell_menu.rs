@@ -1,10 +1,16 @@
+#[cfg(windows)]
 use std::collections::{HashMap, HashSet};
+#[cfg(windows)]
 use std::path::Path;
+#[cfg(windows)]
 use std::sync::{Mutex, OnceLock};
+#[cfg(windows)]
 use std::time::{Duration, Instant};
 use winfinder_shared_types::{FsError, NativeMenuItem};
 
+#[cfg(windows)]
 type VerbCacheEntry = (Instant, Vec<(String, String, String)>);
+#[cfg(windows)]
 const VERB_CACHE_TTL: Duration = Duration::from_secs(30);
 
 #[cfg(windows)]

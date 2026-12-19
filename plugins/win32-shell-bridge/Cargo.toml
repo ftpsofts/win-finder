@@ -10,15 +10,15 @@ name = "win32-shell-bridge"
 path = "src/main.rs"
 
 [dependencies]
-base64.workspace = true
-dirs.workspace = true
-image.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 winfinder-shared-types.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+base64.workspace = true
+dirs.workspace = true
+image.workspace = true
 windows = { version = "0.58", features = [
     "Win32_Foundation",
     "Win32_Storage_FileSystem",

@@ -2139,7 +2139,6 @@ dependencies = [
  "tempfile",
  "tokio",
  "tokio-util",
- "walkdir",
  "winfinder-shared-types",
 ]
 
