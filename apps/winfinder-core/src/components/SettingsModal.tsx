@@ -157,7 +157,7 @@ export const SettingsModal: React.FC = () => {
                   <span className="text-[10.5px] font-mono" style={{ color: 'var(--wf-text-muted)' }}>
                     {t.id}
                   </span>
-                  {active && <Check size={15} style={{ color: 'var(--wf-accent)' }} />}
+                  {active && <Check size={15} style={{ color: 'var(--wf-text-primary)' }} />}
                 </div>
               </motion.button>
             );

@@ -251,8 +251,29 @@ async fn wf_open_default(state: State<'_, AppState>, path: String) -> Result<(),
 }
 
 #[tauri::command]
-async fn wf_show_properties(state: State<'_, AppState>, path: String) -> Result<(), FsError> {
-    state.provider.show_properties(&path).await
+async fn wf_show_properties(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<(), FsError> {
+    #[cfg(windows)]
+    {
+        let _ = state;
+        let Some(win) = app.get_webview_window("main") else {
+            return Err(FsError::io("properties", "Main window not available"));
+        };
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        win.run_on_main_thread(move || {
+            let _ = tx.send(shell_menu::show_properties_on_main_thread(&path));
+        })
+        .map_err(|e| FsError::io("properties", e))?;
+        return rx.await.map_err(|e| FsError::io("properties", e))?;
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = app;
+        state.provider.show_properties(&path).await
+    }
 }
 
 #[tauri::command]
@@ -278,15 +299,33 @@ async fn wf_get_native_context_menu(
 
 #[tauri::command]
 async fn wf_invoke_native_context_menu(
+    app: AppHandle,
     state: State<'_, AppState>,
     paths: Vec<String>,
     verb: String,
 ) -> Result<(), FsError> {
     if cfg!(windows) {
+        // Properties dialog is modeless on the calling thread's message loop, so invoke it
+        // on WinFinder's main UI thread or Windows closes the dialog when a worker exits.
+        #[cfg(windows)]
+        if verb == "properties" {
+            let Some(win) = app.get_webview_window("main") else {
+                return Err(FsError::io("properties", "Main window not available"));
+            };
+            let first = paths.first().cloned().unwrap_or_default();
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            win.run_on_main_thread(move || {
+                let _ = tx.send(shell_menu::show_properties_on_main_thread(&first));
+            })
+            .map_err(|e| FsError::io("properties", e))?;
+            return rx.await.map_err(|e| FsError::io("properties", e))?;
+        }
+        let _ = app;
         return tokio::task::spawn_blocking(move || shell_menu::invoke_native_context_menu(&paths, &verb))
             .await
             .map_err(|e| FsError::io("context-menu", e))?;
     }
+    let _ = app;
     state.provider.invoke_native_context_menu(&paths, &verb).await
 }
 
@@ -469,82 +508,6 @@ async fn wf_get_sidecar_status(state: State<'_, AppState>) -> Result<SidecarStat
     })
 }
 
-#[derive(serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct PopupMenuItemDto {
-    id: String,
-    label: String,
-    #[serde(default = "default_true_bool")]
-    enabled: bool,
-    #[serde(default)]
-    separator: bool,
-    #[serde(default)]
-    children: Vec<PopupMenuItemDto>,
-}
-
-fn default_true_bool() -> bool {
-    true
-}
-
-fn build_native_menu_items(
-    app: &AppHandle,
-    dtos: &[PopupMenuItemDto],
-) -> Result<Vec<tauri::menu::MenuItemKind<tauri::Wry>>, FsError> {
-    use tauri::menu::{MenuItem, MenuItemKind, PredefinedMenuItem, Submenu};
-    let mut out = Vec::with_capacity(dtos.len());
-    for dto in dtos {
-        if dto.separator {
-            let sep = PredefinedMenuItem::separator(app).map_err(|e| FsError::io("menu", e))?;
-            out.push(MenuItemKind::Predefined(sep));
-            continue;
-        }
-        if dto.label.trim().is_empty() {
-            continue;
-        }
-        if !dto.children.is_empty() {
-            let sub_items = build_native_menu_items(app, &dto.children)?;
-            let refs: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> = sub_items
-                .iter()
-                .map(|k| k as &dyn tauri::menu::IsMenuItem<tauri::Wry>)
-                .collect();
-            let sub = Submenu::with_id_and_items(app, &dto.id, &dto.label, dto.enabled, &refs)
-                .map_err(|e| FsError::io("menu", e))?;
-            out.push(MenuItemKind::Submenu(sub));
-        } else {
-            let item = MenuItem::with_id(app, &dto.id, &dto.label, dto.enabled, None::<&str>)
-                .map_err(|e| FsError::io("menu", e))?;
-            out.push(MenuItemKind::MenuItem(item));
-        }
-    }
-    Ok(out)
-}
-
-#[tauri::command]
-fn wf_show_native_popup_menu(
-    app: AppHandle,
-    items: Vec<PopupMenuItemDto>,
-    x: f64,
-    y: f64,
-) -> Result<(), FsError> {
-    use tauri::menu::Menu;
-    use tauri::LogicalPosition;
-    let Some(win) = app.get_webview_window("main") else {
-        return Err(FsError::io("menu", "Main window not available"));
-    };
-    let built = build_native_menu_items(&app, &items)?;
-    let refs: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> = built
-        .iter()
-        .map(|k| k as &dyn tauri::menu::IsMenuItem<tauri::Wry>)
-        .collect();
-    let menu = Menu::with_items(&app, &refs).map_err(|e| FsError::io("menu", e))?;
-    let win_clone = win.clone();
-    win.run_on_main_thread(move || {
-        let _ = win_clone.popup_menu_at(&menu, LogicalPosition::new(x, y));
-    })
-    .map_err(|e| FsError::io("menu", e))?;
-    Ok(())
-}
-
 #[tauri::command]
 fn wf_apply_vibrancy(app: AppHandle, preference: String) {
     if let Some(win) = app.get_webview_window("main") {
@@ -706,9 +669,6 @@ pub fn run() {
             if let Some(win) = app.get_webview_window("main") {
                 chrome::apply_window_vibrancy(&win, "acrylic-dark");
             }
-            app.on_menu_event(|app_handle, event| {
-                let _ = app_handle.emit("context-menu://select", event.id().as_ref());
-            });
             let handle = app.handle().clone();
             let rt_handle = tauri::async_runtime::handle();
             let _ = watcher_for_setup.start_on(rt_handle.inner(), move |ev| {
@@ -765,7 +725,6 @@ pub fn run() {
             wf_save_settings,
             wf_load_settings,
             wf_get_sidecar_status,
-            wf_show_native_popup_menu,
             wf_apply_vibrancy,
             wf_start_os_drag,
         ])

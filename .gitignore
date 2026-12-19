@@ -10,3 +10,4 @@ Thumbs.db
 *.tmp
 .env
 .env.*
+graphify-out/cache/

@@ -1,6 +1,17 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
 use winfinder_shared_types::{FsError, NativeMenuItem};
+
+type VerbCacheEntry = (Instant, Vec<(String, String, String)>);
+const VERB_CACHE_TTL: Duration = Duration::from_secs(30);
+
+#[cfg(windows)]
+fn verb_cache() -> &'static Mutex<HashMap<String, VerbCacheEntry>> {
+    static CACHE: OnceLock<Mutex<HashMap<String, VerbCacheEntry>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
 
 /// Parses a Windows registry shell command template like
 /// `"C:\Program Files\App\app.exe" --flag "%1"` into `(program, args)`.
@@ -117,14 +128,14 @@ fn reg_named_value(key: &str, name: &str) -> Option<String> {
     parse_reg_value(&out)
 }
 
-#[cfg(windows)]
 fn parse_reg_value(output: &str) -> Option<String> {
     for line in output.lines() {
         let trimmed = line.trim();
         for kind in ["REG_EXPAND_SZ", "REG_SZ"] {
             if let Some(idx) = trimmed.find(kind) {
                 let val = trimmed[idx + kind.len()..].trim();
-                if !val.is_empty() {
+                // Windows `reg.exe` prints literal "(value not set)" when a default value is empty.
+                if !val.is_empty() && !val.eq_ignore_ascii_case("(value not set)") {
                     return Some(val.to_string());
                 }
             }
@@ -175,10 +186,15 @@ fn clean_menu_label(raw: &str) -> String {
 }
 
 /// Returns `true` only when a shell verb has a real, human-readable label set
-/// (rejecting empty/missing names, unresolved `@dll,-id` MUI strings, and raw `{GUID}`s).
+/// (rejecting empty/missing names, `reg.exe`'s `(value not set)`, unresolved `@dll,-id`
+/// MUI strings, and raw `{GUID}`s).
 pub fn is_valid_verb_label(raw: &str) -> bool {
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed.starts_with('@') {
+        return false;
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    if matches!(lower.as_str(), "(value not set)" | "(default)" | "(none)") {
         return false;
     }
     if trimmed.starts_with('{') && trimmed.ends_with('}') && trimmed.len() >= 10 {
@@ -190,6 +206,23 @@ pub fn is_valid_verb_label(raw: &str) -> bool {
 
 #[cfg(windows)]
 fn discover_verbs(path: &str) -> Vec<(String, String, String)> {
+    let p = Path::new(path);
+    let cache_key = if p.is_dir() {
+        "__dir__".to_string()
+    } else {
+        p.extension()
+            .and_then(|e| e.to_str())
+            .map(|s| format!(".{}", s.to_ascii_lowercase()))
+            .unwrap_or_else(|| "__file__".to_string())
+    };
+    if let Ok(guard) = verb_cache().lock() {
+        if let Some((at, items)) = guard.get(&cache_key) {
+            if at.elapsed() < VERB_CACHE_TTL {
+                return items.clone();
+            }
+        }
+    }
+
     // Returns (verb_id, label, command_template)
     let mut out = Vec::new();
     let mut seen_labels = HashSet::new();
@@ -246,11 +279,149 @@ fn discover_verbs(path: &str) -> Vec<(String, String, String)> {
             let encoded_id = format!("reg:{trimmed}");
             out.push((encoded_id, label, cmd_template));
             if out.len() >= 18 {
-                return out;
+                break;
+            }
+        }
+        if out.len() >= 18 {
+            break;
+        }
+    }
+    if let Ok(mut guard) = verb_cache().lock() {
+        guard.insert(cache_key, (Instant::now(), out.clone()));
+    }
+    out
+}
+
+#[cfg(windows)]
+use std::path::PathBuf;
+
+#[cfg(windows)]
+fn find_executable(exe_name: &str, extra_paths: &[PathBuf]) -> Option<PathBuf> {
+    if let Ok(path_var) = std::env::var("PATH") {
+        for dir in std::env::split_paths(&path_var) {
+            let candidate = dir.join(exe_name);
+            if candidate.is_file() {
+                return Some(candidate);
             }
         }
     }
-    out
+    for candidate in extra_paths {
+        if candidate.is_file() {
+            return Some(candidate.clone());
+        }
+    }
+    None
+}
+
+#[cfg(windows)]
+fn installed_terminals() -> Vec<(String, String, PathBuf)> {
+    // Returns (verb_id, label, executable_path)
+    static CACHE: OnceLock<Vec<(String, String, PathBuf)>> = OnceLock::new();
+    CACHE
+        .get_or_init(|| {
+            let mut list = Vec::new();
+            let local_app = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+            let prog_files = std::env::var_os("ProgramFiles").map(PathBuf::from);
+            let prog_files_x86 = std::env::var_os("ProgramFiles(x86)").map(PathBuf::from);
+
+            let mut wt_extra = Vec::new();
+            if let Some(ref la) = local_app {
+                wt_extra.push(la.join(r"Microsoft\WindowsApps\wt.exe"));
+            }
+            if let Some(p) = find_executable("wt.exe", &wt_extra) {
+                list.push(("term:wt".to_string(), "Open in Windows Terminal".to_string(), p));
+            }
+
+            let mut pwsh_extra = Vec::new();
+            if let Some(ref pf) = prog_files {
+                pwsh_extra.push(pf.join(r"PowerShell\7\pwsh.exe"));
+            }
+            if let Some(p) = find_executable("pwsh.exe", &pwsh_extra) {
+                list.push(("term:pwsh".to_string(), "Open in PowerShell 7".to_string(), p));
+            }
+
+            if let Some(p) = find_executable("powershell.exe", &[]) {
+                list.push(("term:powershell".to_string(), "Open in PowerShell".to_string(), p));
+            }
+
+            if let Some(p) = find_executable("cmd.exe", &[]) {
+                list.push(("term:cmd".to_string(), "Open in Command Prompt".to_string(), p));
+            }
+
+            let mut git_extra = Vec::new();
+            if let Some(ref pf) = prog_files {
+                git_extra.push(pf.join(r"Git\git-bash.exe"));
+            }
+            if let Some(ref pf86) = prog_files_x86 {
+                git_extra.push(pf86.join(r"Git\git-bash.exe"));
+            }
+            if let Some(p) = find_executable("git-bash.exe", &git_extra) {
+                list.push(("term:git-bash".to_string(), "Open in Git Bash".to_string(), p));
+            }
+
+            if let Some(wsl) = find_executable("wsl.exe", &[]) {
+                use std::os::windows::process::CommandExt;
+                const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+                let has_distro = std::process::Command::new(&wsl)
+                    .args(["-l", "-q"])
+                    .creation_flags(CREATE_NO_WINDOW)
+                    .output()
+                    .ok()
+                    .filter(|o| o.status.success())
+                    .map(|o| {
+                        // wsl -l -q outputs UTF-16LE on Windows; strip NUL bytes before trimming.
+                        let text = String::from_utf8_lossy(&o.stdout).replace('\0', "");
+                        text.lines().any(|l| !l.trim().is_empty())
+                    })
+                    .unwrap_or(false);
+                if has_distro {
+                    list.push(("term:wsl".to_string(), "Open in WSL".to_string(), wsl));
+                }
+            }
+
+            list
+        })
+        .clone()
+}
+
+#[cfg(windows)]
+pub fn show_properties_on_main_thread(path: &str) -> Result<(), FsError> {
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::System::Com::{
+        CoInitializeEx, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
+    };
+    use windows::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_INVOKEIDLIST, SHELLEXECUTEINFOW};
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOW;
+
+    let verb: Vec<u16> = OsStr::new("properties")
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    let file: Vec<u16> = OsStr::new(path)
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+        let mut info = SHELLEXECUTEINFOW {
+            cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+            fMask: SEE_MASK_INVOKEIDLIST,
+            hwnd: HWND::default(),
+            lpVerb: PCWSTR(verb.as_ptr()),
+            lpFile: PCWSTR(file.as_ptr()),
+            lpParameters: PCWSTR::null(),
+            lpDirectory: PCWSTR::null(),
+            nShow: SW_SHOW.0,
+            ..Default::default()
+        };
+        ShellExecuteExW(&mut info)
+            .map_err(|e| FsError::io(path, format!("Windows Properties failed: {e}")))?;
+    }
+    Ok(())
 }
 
 #[cfg(windows)]
@@ -260,6 +431,15 @@ pub fn get_native_context_menu(paths: &[String]) -> Vec<NativeMenuItem> {
     };
     let mut items = Vec::new();
     if paths.len() == 1 {
+        for (verb_id, label, _exe) in installed_terminals() {
+            items.push(NativeMenuItem {
+                id: verb_id.clone(),
+                verb: verb_id,
+                label,
+                enabled: true,
+                separator: false,
+            });
+        }
         items.push(NativeMenuItem {
             id: "win32-open-explorer".to_string(),
             verb: "reveal-explorer".to_string(),
@@ -305,18 +485,52 @@ pub fn invoke_native_context_menu(paths: &[String], verb: &str) -> Result<(), Fs
                 .map_err(|e| FsError::from_io_error(first, e))?;
             Ok(())
         }
-        "properties" => {
-            let escaped = first.replace('\'', "''");
-            let script = format!(
-                "(New-Object -ComObject Shell.Application).NameSpace((Split-Path -LiteralPath '{escaped}')).ParseName((Split-Path -Leaf -LiteralPath '{escaped}')).InvokeVerb('properties')"
-            );
+        "properties" => show_properties_on_main_thread(first),
+        verb if verb.starts_with("term:") => {
             use std::os::windows::process::CommandExt;
-            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-            std::process::Command::new("powershell")
-                .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &script])
-                .creation_flags(CREATE_NO_WINDOW)
-                .spawn()
-                .map_err(|e| FsError::from_io_error(first, e))?;
+            const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
+
+            let p = Path::new(first);
+            let target_dir = if p.is_dir() {
+                p.to_path_buf()
+            } else {
+                p.parent().map(Path::to_path_buf).unwrap_or_else(|| p.to_path_buf())
+            };
+            let dir_str = target_dir.to_string_lossy().to_string();
+            let Some((_, _, exe)) = installed_terminals().into_iter().find(|(id, _, _)| id == verb) else {
+                return Err(FsError::not_supported(verb));
+            };
+
+            let mut cmd = std::process::Command::new(&exe);
+            match verb {
+                "term:wt" => {
+                    cmd.args(["-d", &dir_str]);
+                }
+                "term:pwsh" => {
+                    cmd.args(["-NoExit", "-WorkingDirectory", &dir_str])
+                        .creation_flags(CREATE_NEW_CONSOLE);
+                }
+                "term:powershell" => {
+                    cmd.arg("-NoExit")
+                        .current_dir(&target_dir)
+                        .creation_flags(CREATE_NEW_CONSOLE);
+                }
+                "term:cmd" => {
+                    cmd.arg("/K")
+                        .current_dir(&target_dir)
+                        .creation_flags(CREATE_NEW_CONSOLE);
+                }
+                "term:git-bash" => {
+                    cmd.arg(format!("--cd={dir_str}"));
+                }
+                "term:wsl" => {
+                    cmd.args(["--cd", &dir_str])
+                        .creation_flags(CREATE_NEW_CONSOLE);
+                }
+                _ => return Err(FsError::not_supported(verb)),
+            }
+            cmd.spawn()
+                .map_err(|e| FsError::io(dir_str, format!("Failed to open terminal: {e}")))?;
             Ok(())
         }
         other if other.starts_with("reg:") => {
@@ -384,9 +598,17 @@ mod tests {
         assert!(!is_valid_verb_label(""));
         assert!(!is_valid_verb_label("   "));
         assert!(!is_valid_verb_label("&"));
+        assert!(!is_valid_verb_label("(value not set)"));
+        assert!(!is_valid_verb_label("(Value Not Set)"));
+        assert!(!is_valid_verb_label("(default)"));
         assert!(!is_valid_verb_label("@efscore.dll,-101"));
         assert!(!is_valid_verb_label("{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}"));
         assert!(is_valid_verb_label("Open with &Code"));
         assert!(is_valid_verb_label("Edit with Notepad++"));
+        assert_eq!(parse_reg_value("    (Default)    REG_SZ    (value not set)"), None);
+        assert_eq!(
+            parse_reg_value("    MUIVerb    REG_SZ    Open with Code"),
+            Some("Open with Code".to_string())
+        );
     }
 }

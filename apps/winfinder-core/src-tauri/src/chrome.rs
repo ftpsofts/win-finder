@@ -55,12 +55,12 @@ pub fn apply_window_vibrancy(window: &tauri::WebviewWindow, preference: &str) {
             .or_else(|| preference.strip_suffix("-dark"))
             .unwrap_or(preference);
 
-        // Keep tint alpha ultra-low so the real desktop wallpaper and apps behind
-        // WinFinder remain genuinely visible through the frosted liquid glass.
+        // Keep tint alpha whisper-low so real wallpaper/apps behind WinFinder
+        // diffuse softly through the glass like viewing something in white oil or deep water.
         let tint = if is_light {
-            (245, 250, 255, 22)
+            (255, 255, 255, 10)
         } else {
-            (10, 16, 26, 20)
+            (16, 26, 40, 12)
         };
 
         let _ = window_vibrancy::clear_mica(window);

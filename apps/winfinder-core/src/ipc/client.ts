@@ -28,14 +28,6 @@ import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { testBridge } from './testBridge';
 
-export interface PopupMenuItemDto {
-  id: string;
-  label: string;
-  enabled?: boolean;
-  separator?: boolean;
-  children?: PopupMenuItemDto[];
-}
-
 export interface LaunchTarget {
   dir: string;
   selectPath?: string;
@@ -284,16 +276,6 @@ export const wfClient = {
       return { pluginId: 'win32-shell-bridge', state: 'ready', restartCount: 0 };
     }
     return invoke<SidecarStatusEvent>('wf_get_sidecar_status');
-  },
-
-  async showNativePopupMenu(items: PopupMenuItemDto[], x: number, y: number): Promise<void> {
-    if (!isTauriRuntime()) return;
-    return invoke<void>('wf_show_native_popup_menu', { items, x, y });
-  },
-
-  async onContextMenuSelect(handler: (id: string) => void): Promise<() => void> {
-    if (!isTauriRuntime()) return () => {};
-    return listen<string>('context-menu://select', (e) => handler(e.payload));
   },
 
   async applyVibrancy(preference: string): Promise<void> {

@@ -1,0 +1,614 @@
+{
+  "Cargo.toml": {
+    "mtime": 1797699892.9990442,
+    "seen": 1797701329.5373654,
+    "ast_hash": "3702c6d97b055af9bd3328bf6953fc18",
+    "semantic_hash": "3702c6d97b055af9bd3328bf6953fc18"
+  },
+  "apps/winfinder-core/package.json": {
+    "mtime": 1797699894.4566402,
+    "seen": 1797701329.5373714,
+    "ast_hash": "6753261cb889a0dd32556cbff6ede862",
+    "semantic_hash": "6753261cb889a0dd32556cbff6ede862"
+  },
+  "apps/winfinder-core/src-tauri/Cargo.toml": {
+    "mtime": 1797700685.005445,
+    "seen": 1797701329.537374,
+    "ast_hash": "89592861efa1856c06ea19acf2a7d248",
+    "semantic_hash": "89592861efa1856c06ea19acf2a7d248"
+  },
+  "apps/winfinder-core/src-tauri/build.rs": {
+    "mtime": 1797617430.4243543,
+    "seen": 1797701329.537375,
+    "ast_hash": "1be34a5c61c2c35365de3dab14298f0b",
+    "semantic_hash": "1be34a5c61c2c35365de3dab14298f0b"
+  },
+  "apps/winfinder-core/src-tauri/capabilities/default.json": {
+    "mtime": 1797617430.6133,
+    "seen": 1797701329.5373764,
+    "ast_hash": "b3502bb2cad7e045e305a87d1b0f7a3d",
+    "semantic_hash": "b3502bb2cad7e045e305a87d1b0f7a3d"
+  },
+  "apps/winfinder-core/src-tauri/gen/schemas/acl-manifests.json": {
+    "mtime": 1797617956.9695725,
+    "seen": 1797701329.537378,
+    "ast_hash": "b39425555f1c0d5f8a9b40007c69122c",
+    "semantic_hash": "b39425555f1c0d5f8a9b40007c69122c"
+  },
+  "apps/winfinder-core/src-tauri/gen/schemas/capabilities.json": {
+    "mtime": 1797617956.9767828,
+    "seen": 1797701329.5373797,
+    "ast_hash": "8404335855d372f4b3bb09644d951813",
+    "semantic_hash": "8404335855d372f4b3bb09644d951813"
+  },
+  "apps/winfinder-core/src-tauri/gen/schemas/desktop-schema.json": {
+    "mtime": 1797617956.9757023,
+    "seen": 1797701329.5373812,
+    "ast_hash": "3f1bfa350a0d40ca4b8f017ab892a16c",
+    "semantic_hash": "3f1bfa350a0d40ca4b8f017ab892a16c"
+  },
+  "apps/winfinder-core/src-tauri/gen/schemas/windows-schema.json": {
+    "mtime": 1797617956.9757023,
+    "seen": 1797701329.5373824,
+    "ast_hash": "3f1bfa350a0d40ca4b8f017ab892a16c",
+    "semantic_hash": "3f1bfa350a0d40ca4b8f017ab892a16c"
+  },
+  "apps/winfinder-core/src-tauri/src/chrome.rs": {
+    "mtime": 1797700556.3770306,
+    "seen": 1797701329.537383,
+    "ast_hash": "b6773ff287d76c1cb7e2737ac7bcdec6",
+    "semantic_hash": "b6773ff287d76c1cb7e2737ac7bcdec6"
+  },
+  "apps/winfinder-core/src-tauri/src/engine.rs": {
+    "mtime": 1797698646.0540645,
+    "seen": 1797701329.5373843,
+    "ast_hash": "14589be0598030a32debd0843eb11a06",
+    "semantic_hash": "14589be0598030a32debd0843eb11a06"
+  },
+  "apps/winfinder-core/src-tauri/src/launch.rs": {
+    "mtime": 1797697812.6351657,
+    "seen": 1797701329.5373852,
+    "ast_hash": "e3f4b8c0c7cf53daf46dd20ecc183ca0",
+    "semantic_hash": "e3f4b8c0c7cf53daf46dd20ecc183ca0"
+  },
+  "apps/winfinder-core/src-tauri/src/lib.rs": {
+    "mtime": 1797700685.6497512,
+    "seen": 1797701329.537386,
+    "ast_hash": "93da7692a70f773d1be52ece6e5266a0",
+    "semantic_hash": "93da7692a70f773d1be52ece6e5266a0"
+  },
+  "apps/winfinder-core/src-tauri/src/main.rs": {
+    "mtime": 1797617431.255579,
+    "seen": 1797701329.5373867,
+    "ast_hash": "24f50672610afe236bddf860abaca35f",
+    "semantic_hash": "24f50672610afe236bddf860abaca35f"
+  },
+  "apps/winfinder-core/src-tauri/src/pdf_tools.rs": {
+    "mtime": 1797698778.1223376,
+    "seen": 1797701329.5373876,
+    "ast_hash": "f296921acd65f459baa15a26a0c48df3",
+    "semantic_hash": "f296921acd65f459baa15a26a0c48df3"
+  },
+  "apps/winfinder-core/src-tauri/src/plugin_protocol.rs": {
+    "mtime": 1797617430.9735935,
+    "seen": 1797701329.5373883,
+    "ast_hash": "7afa80a28ff001cab8004a895a1ccf85",
+    "semantic_hash": "7afa80a28ff001cab8004a895a1ccf85"
+  },
+  "apps/winfinder-core/src-tauri/src/shell_menu.rs": {
+    "mtime": 1797700651.5429192,
+    "seen": 1797701329.5373893,
+    "ast_hash": "78f88657b14c6d5cd5c7d42675723e98",
+    "semantic_hash": "78f88657b14c6d5cd5c7d42675723e98"
+  },
+  "apps/winfinder-core/src-tauri/src/sidecar.rs": {
+    "mtime": 1797617438.7060778,
+    "seen": 1797701329.5373917,
+    "ast_hash": "b543ae6639e90ef083190a907b67ce13",
+    "semantic_hash": "b543ae6639e90ef083190a907b67ce13"
+  },
+  "apps/winfinder-core/src-tauri/tauri.conf.json": {
+    "mtime": 1797699895.0616233,
+    "seen": 1797701329.5373924,
+    "ast_hash": "d931c01a7091d0ae73571437943a8d78",
+    "semantic_hash": "d931c01a7091d0ae73571437943a8d78"
+  },
+  "apps/winfinder-core/src/App.tsx": {
+    "mtime": 1797698507.125433,
+    "seen": 1797701329.5373929,
+    "ast_hash": "326741e1f434b93d32c59b1df87df096",
+    "semantic_hash": "326741e1f434b93d32c59b1df87df096"
+  },
+  "apps/winfinder-core/src/components/AboutModal.tsx": {
+    "mtime": 1797623186.5155973,
+    "seen": 1797701329.5373943,
+    "ast_hash": "4ed3a4437b9630ad083a2bd9e6bd4821",
+    "semantic_hash": "4ed3a4437b9630ad083a2bd9e6bd4821"
+  },
+  "apps/winfinder-core/src/components/ArchiveModal.tsx": {
+    "mtime": 1797699879.165125,
+    "seen": 1797701329.537395,
+    "ast_hash": "a9bd990ecd654934e58736117af21106",
+    "semantic_hash": "a9bd990ecd654934e58736117af21106"
+  },
+  "apps/winfinder-core/src/components/BatchRenameModal.tsx": {
+    "mtime": 1797622050.7979405,
+    "seen": 1797701329.5373962,
+    "ast_hash": "1a75a9d4f69057c4224e2b528ec83a4d",
+    "semantic_hash": "1a75a9d4f69057c4224e2b528ec83a4d"
+  },
+  "apps/winfinder-core/src/components/ConflictModal.tsx": {
+    "mtime": 1797622041.3847928,
+    "seen": 1797701329.537397,
+    "ast_hash": "80cef82bf71caa5331d34dcecda96787",
+    "semantic_hash": "80cef82bf71caa5331d34dcecda96787"
+  },
+  "apps/winfinder-core/src/components/ContextMenu.tsx": {
+    "mtime": 1797700652.5136168,
+    "seen": 1797701329.537398,
+    "ast_hash": "9b644dd28cdc1bf2d1c3b5d15e5ee642",
+    "semantic_hash": "9b644dd28cdc1bf2d1c3b5d15e5ee642"
+  },
+  "apps/winfinder-core/src/components/ErrorToast.tsx": {
+    "mtime": 1797622026.8771174,
+    "seen": 1797701329.5373986,
+    "ast_hash": "62c4e703a3c564d006bb03e7792d837d",
+    "semantic_hash": "62c4e703a3c564d006bb03e7792d837d"
+  },
+  "apps/winfinder-core/src/components/FileIcon.tsx": {
+    "mtime": 1797698251.6359768,
+    "seen": 1797701329.5373998,
+    "ast_hash": "1184498ef68927aa5714077c4f8ed2aa",
+    "semantic_hash": "1184498ef68927aa5714077c4f8ed2aa"
+  },
+  "apps/winfinder-core/src/components/GetInfoModal.tsx": {
+    "mtime": 1797623187.2605748,
+    "seen": 1797701329.5374005,
+    "ast_hash": "1633e26b396ee01084ff8148fd1aaa07",
+    "semantic_hash": "1633e26b396ee01084ff8148fd1aaa07"
+  },
+  "apps/winfinder-core/src/components/InlineRenameInput.tsx": {
+    "mtime": 1797617614.0784607,
+    "seen": 1797701329.5374014,
+    "ast_hash": "0b5e75abf4af9a63a3fb84eb1966c190",
+    "semantic_hash": "0b5e75abf4af9a63a3fb84eb1966c190"
+  },
+  "apps/winfinder-core/src/components/MacControls.tsx": {
+    "mtime": 1797699846.1937191,
+    "seen": 1797701329.5374022,
+    "ast_hash": "77e216b46727bdeb9701a692f5c1da6b",
+    "semantic_hash": "77e216b46727bdeb9701a692f5c1da6b"
+  },
+  "apps/winfinder-core/src/components/MotionModal.tsx": {
+    "mtime": 1797622021.8026247,
+    "seen": 1797701329.5374029,
+    "ast_hash": "3308004e9a871487a37b94a29674520e",
+    "semantic_hash": "3308004e9a871487a37b94a29674520e"
+  },
+  "apps/winfinder-core/src/components/PathBar.tsx": {
+    "mtime": 1797623167.7626748,
+    "seen": 1797701329.5374036,
+    "ast_hash": "8dfc6d13b00463729cd5811a76cb2c6b",
+    "semantic_hash": "8dfc6d13b00463729cd5811a76cb2c6b"
+  },
+  "apps/winfinder-core/src/components/PdfPasswordModal.tsx": {
+    "mtime": 1797699880.1445892,
+    "seen": 1797701329.5374043,
+    "ast_hash": "f366309e47d489a248bc0d0a4594587e",
+    "semantic_hash": "f366309e47d489a248bc0d0a4594587e"
+  },
+  "apps/winfinder-core/src/components/PluginErrorBoundary.test.tsx": {
+    "mtime": 1797617689.2416303,
+    "seen": 1797701329.5374053,
+    "ast_hash": "1a6dbc7299caae310e90d4fa3c642b45",
+    "semantic_hash": "1a6dbc7299caae310e90d4fa3c642b45"
+  },
+  "apps/winfinder-core/src/components/PluginErrorBoundary.tsx": {
+    "mtime": 1797617653.513624,
+    "seen": 1797701329.537406,
+    "ast_hash": "e06e3791fb44cccb554046f1b4f0b28d",
+    "semantic_hash": "e06e3791fb44cccb554046f1b4f0b28d"
+  },
+  "apps/winfinder-core/src/components/QuickLookModal.tsx": {
+    "mtime": 1797698506.3819468,
+    "seen": 1797701329.5374067,
+    "ast_hash": "ec8e04de8f604e93e66adfdc77351060",
+    "semantic_hash": "ec8e04de8f604e93e66adfdc77351060"
+  },
+  "apps/winfinder-core/src/components/SettingsModal.tsx": {
+    "mtime": 1797700995.6056538,
+    "seen": 1797701329.5374074,
+    "ast_hash": "4538f3b8193e9164125e90a3e8815b7c",
+    "semantic_hash": "4538f3b8193e9164125e90a3e8815b7c"
+  },
+  "apps/winfinder-core/src/components/Sidebar.tsx": {
+    "mtime": 1797700994.6535666,
+    "seen": 1797701329.5374084,
+    "ast_hash": "aa6bd6942fc8f0c6e89e3a6ef5acbf3a",
+    "semantic_hash": "aa6bd6942fc8f0c6e89e3a6ef5acbf3a"
+  },
+  "apps/winfinder-core/src/components/StatusBar.tsx": {
+    "mtime": 1797623168.538412,
+    "seen": 1797701329.537409,
+    "ast_hash": "295f3c22792f757f709139f5c7974987",
+    "semantic_hash": "295f3c22792f757f709139f5c7974987"
+  },
+  "apps/winfinder-core/src/components/TabBar.tsx": {
+    "mtime": 1797698066.713411,
+    "seen": 1797701329.5374098,
+    "ast_hash": "a492134231d4ce3cfacd9dd2b46a22e2",
+    "semantic_hash": "a492134231d4ce3cfacd9dd2b46a22e2"
+  },
+  "apps/winfinder-core/src/components/TitleToolbar.tsx": {
+    "mtime": 1797700995.168933,
+    "seen": 1797701329.5374105,
+    "ast_hash": "e5f64d67cfe63368c14b87d45409203c",
+    "semantic_hash": "e5f64d67cfe63368c14b87d45409203c"
+  },
+  "apps/winfinder-core/src/components/TransferQueue.tsx": {
+    "mtime": 1797622027.2817662,
+    "seen": 1797701329.5374112,
+    "ast_hash": "0d8730db0df2e8c5ccd568b5d661b102",
+    "semantic_hash": "0d8730db0df2e8c5ccd568b5d661b102"
+  },
+  "apps/winfinder-core/src/components/WindowControls.tsx": {
+    "mtime": 1797617587.8909004,
+    "seen": 1797701329.5374122,
+    "ast_hash": "03ba722a23a88c966870e1694a92e172",
+    "semantic_hash": "03ba722a23a88c966870e1694a92e172"
+  },
+  "apps/winfinder-core/src/components/views/ColumnView.tsx": {
+    "mtime": 1797623680.1677804,
+    "seen": 1797701329.5374131,
+    "ast_hash": "15694588f50c45b9643ecc3a22facdd5",
+    "semantic_hash": "15694588f50c45b9643ecc3a22facdd5"
+  },
+  "apps/winfinder-core/src/components/views/GalleryView.tsx": {
+    "mtime": 1797623685.7421725,
+    "seen": 1797701329.5374138,
+    "ast_hash": "aabf53761324a952aec62ced37b93b86",
+    "semantic_hash": "aabf53761324a952aec62ced37b93b86"
+  },
+  "apps/winfinder-core/src/components/views/IconView.tsx": {
+    "mtime": 1797698037.846414,
+    "seen": 1797701329.537415,
+    "ast_hash": "bfb1377cd56e302d44e6ea02a6dba889",
+    "semantic_hash": "bfb1377cd56e302d44e6ea02a6dba889"
+  },
+  "apps/winfinder-core/src/components/views/ListView.tsx": {
+    "mtime": 1797623679.4906425,
+    "seen": 1797701329.5374165,
+    "ast_hash": "7250fe9bf5c2d006c78a9dd8170700f9",
+    "semantic_hash": "7250fe9bf5c2d006c78a9dd8170700f9"
+  },
+  "apps/winfinder-core/src/hooks/useOsDrag.ts": {
+    "mtime": 1797623677.516477,
+    "seen": 1797701329.537418,
+    "ast_hash": "c39dde2e80dc6b4f5e8d0b965d0c72fe",
+    "semantic_hash": "c39dde2e80dc6b4f5e8d0b965d0c72fe"
+  },
+  "apps/winfinder-core/src/index.css": {
+    "mtime": 1797700556.2517612,
+    "seen": 1797701329.5374196,
+    "ast_hash": "77cd9b8983788828978deffcdaab1ed2",
+    "semantic_hash": "77cd9b8983788828978deffcdaab1ed2"
+  },
+  "apps/winfinder-core/src/ipc/client.ts": {
+    "mtime": 1797700566.0327246,
+    "seen": 1797701329.5374207,
+    "ast_hash": "e000ab465830e334517ea0384ee5cbb3",
+    "semantic_hash": "e000ab465830e334517ea0384ee5cbb3"
+  },
+  "apps/winfinder-core/src/ipc/testBridge.ts": {
+    "mtime": 1797699895.724079,
+    "seen": 1797701329.537422,
+    "ast_hash": "556ff40b5f0ff3f7b5cdafb6a43511ad",
+    "semantic_hash": "556ff40b5f0ff3f7b5cdafb6a43511ad"
+  },
+  "apps/winfinder-core/src/main.tsx": {
+    "mtime": 1797623153.335934,
+    "seen": 1797701329.5374227,
+    "ast_hash": "8c7e47d0472f3ef38ee4ce724fd553ab",
+    "semantic_hash": "8c7e47d0472f3ef38ee4ce724fd553ab"
+  },
+  "apps/winfinder-core/src/plugins/pluginHost.ts": {
+    "mtime": 1797698251.2736418,
+    "seen": 1797701329.5374236,
+    "ast_hash": "d2b96c0c97df8f7b1d244274f462d45c",
+    "semantic_hash": "d2b96c0c97df8f7b1d244274f462d45c"
+  },
+  "apps/winfinder-core/src/stores/useAppStore.ts": {
+    "mtime": 1797699847.3366659,
+    "seen": 1797701329.5374243,
+    "ast_hash": "9d2bdb8874569af417f8f87059cde9d2",
+    "semantic_hash": "9d2bdb8874569af417f8f87059cde9d2"
+  },
+  "apps/winfinder-core/src/test/setup.ts": {
+    "mtime": 1797617454.3560045,
+    "seen": 1797701329.537425,
+    "ast_hash": "ffbf16e81bbf1ee406503f2f766c0132",
+    "semantic_hash": "ffbf16e81bbf1ee406503f2f766c0132"
+  },
+  "apps/winfinder-core/src/themes/registry.ts": {
+    "mtime": 1797622241.7107248,
+    "seen": 1797701329.5374262,
+    "ast_hash": "140149c9b267fe4c51b9720cf4aa286b",
+    "semantic_hash": "140149c9b267fe4c51b9720cf4aa286b"
+  },
+  "apps/winfinder-core/src/utils/format.ts": {
+    "mtime": 1797698036.8993695,
+    "seen": 1797701329.537427,
+    "ast_hash": "662c4cf2998d1ce338d1cea21f66eaf6",
+    "semantic_hash": "662c4cf2998d1ce338d1cea21f66eaf6"
+  },
+  "apps/winfinder-core/src/utils/keymap.ts": {
+    "mtime": 1797698456.841528,
+    "seen": 1797701329.5374277,
+    "ast_hash": "f137fe6f51d3741ac7abef2a894445c4",
+    "semantic_hash": "f137fe6f51d3741ac7abef2a894445c4"
+  },
+  "apps/winfinder-core/src/utils/utils.test.ts": {
+    "mtime": 1797698457.1710887,
+    "seen": 1797701329.5374284,
+    "ast_hash": "b9825c2bb701bfc4f25be9b312448741",
+    "semantic_hash": "b9825c2bb701bfc4f25be9b312448741"
+  },
+  "apps/winfinder-core/src/vite-env.d.ts": {
+    "mtime": 1797622242.3947258,
+    "seen": 1797701329.5374293,
+    "ast_hash": "0352474ba2918efe13895edbc3780d94",
+    "semantic_hash": "0352474ba2918efe13895edbc3780d94"
+  },
+  "apps/winfinder-core/tsconfig.json": {
+    "mtime": 1797617725.6146915,
+    "seen": 1797701329.53743,
+    "ast_hash": "85c1dcf463371a534bc2646d2f0ffe59",
+    "semantic_hash": "85c1dcf463371a534bc2646d2f0ffe59"
+  },
+  "apps/winfinder-core/vite.config.ts": {
+    "mtime": 1797617454.0949843,
+    "seen": 1797701329.537431,
+    "ast_hash": "01c17edba8b161f185101b2eea8e5d0e",
+    "semantic_hash": "01c17edba8b161f185101b2eea8e5d0e"
+  },
+  "package.json": {
+    "mtime": 1797699893.7210462,
+    "seen": 1797701329.5374317,
+    "ast_hash": "5bbb5d78666254dbfa3ed6325dffdad7",
+    "semantic_hash": "5bbb5d78666254dbfa3ed6325dffdad7"
+  },
+  "packages/plugin-sdk/package.json": {
+    "mtime": 1797699896.2718582,
+    "seen": 1797701329.5374327,
+    "ast_hash": "782a1a97762ddd36f6bb143bad360d30",
+    "semantic_hash": "782a1a97762ddd36f6bb143bad360d30"
+  },
+  "packages/plugin-sdk/schema/plugin.v1.json": {
+    "mtime": 1797617341.988908,
+    "seen": 1797701329.5374334,
+    "ast_hash": "4f64a302ea9b57170322a99ec63b305c",
+    "semantic_hash": "4f64a302ea9b57170322a99ec63b305c"
+  },
+  "packages/plugin-sdk/src/index.test.ts": {
+    "mtime": 1797622266.823182,
+    "seen": 1797701329.537434,
+    "ast_hash": "69c88297a5dc70bde64b3e519f00c88e",
+    "semantic_hash": "69c88297a5dc70bde64b3e519f00c88e"
+  },
+  "packages/plugin-sdk/src/index.ts": {
+    "mtime": 1797617342.1166515,
+    "seen": 1797701329.5374348,
+    "ast_hash": "6c690f7528c79177ee44f01b26d2b04f",
+    "semantic_hash": "6c690f7528c79177ee44f01b26d2b04f"
+  },
+  "packages/plugin-sdk/tsconfig.json": {
+    "mtime": 1797617341.8684573,
+    "seen": 1797701329.537436,
+    "ast_hash": "fac283bec8d2fee86f337d5f9078707d",
+    "semantic_hash": "fac283bec8d2fee86f337d5f9078707d"
+  },
+  "packages/shared-types/Cargo.toml": {
+    "mtime": 1797617316.1166668,
+    "seen": 1797701329.5374367,
+    "ast_hash": "b209f70e9dda6c08d5d818f94f4fb84e",
+    "semantic_hash": "b209f70e9dda6c08d5d818f94f4fb84e"
+  },
+  "packages/shared-types/package.json": {
+    "mtime": 1797699896.961303,
+    "seen": 1797701329.5374374,
+    "ast_hash": "0043e4d05cc9fe3eb1744b42b5116069",
+    "semantic_hash": "0043e4d05cc9fe3eb1744b42b5116069"
+  },
+  "packages/shared-types/src/index.ts": {
+    "mtime": 1797699897.5620325,
+    "seen": 1797701329.5374382,
+    "ast_hash": "c5a311756e9b594a3a3b1c90dac4ab77",
+    "semantic_hash": "c5a311756e9b594a3a3b1c90dac4ab77"
+  },
+  "packages/shared-types/src/lib.rs": {
+    "mtime": 1797698394.180395,
+    "seen": 1797701329.5374389,
+    "ast_hash": "0e8669c42cf16a1a442c5556a967c500",
+    "semantic_hash": "0e8669c42cf16a1a442c5556a967c500"
+  },
+  "packages/shared-types/tsconfig.json": {
+    "mtime": 1797617315.8157241,
+    "seen": 1797701329.5374398,
+    "ast_hash": "5a818d5f854f9986e936d229770efdad",
+    "semantic_hash": "5a818d5f854f9986e936d229770efdad"
+  },
+  "packages/theme-sdk/package.json": {
+    "mtime": 1797699898.24061,
+    "seen": 1797701329.5374405,
+    "ast_hash": "4ad7ce09efc6ad3b032b638e9ed8a126",
+    "semantic_hash": "4ad7ce09efc6ad3b032b638e9ed8a126"
+  },
+  "packages/theme-sdk/schema/theme.v1.json": {
+    "mtime": 1797617341.5222392,
+    "seen": 1797701329.5374413,
+    "ast_hash": "2d2d42e072eb701a5e0704cc45213e26",
+    "semantic_hash": "2d2d42e072eb701a5e0704cc45213e26"
+  },
+  "packages/theme-sdk/src/index.test.ts": {
+    "mtime": 1797623206.4920726,
+    "seen": 1797701329.5374422,
+    "ast_hash": "50a99601ae7cd149f68442192eb85fad",
+    "semantic_hash": "50a99601ae7cd149f68442192eb85fad"
+  },
+  "packages/theme-sdk/src/index.ts": {
+    "mtime": 1797617341.6414301,
+    "seen": 1797701329.5374432,
+    "ast_hash": "bf51348711013d984b12a5ea47ce2265",
+    "semantic_hash": "bf51348711013d984b12a5ea47ce2265"
+  },
+  "packages/theme-sdk/tsconfig.json": {
+    "mtime": 1797617341.4031558,
+    "seen": 1797701329.5374439,
+    "ast_hash": "5a818d5f854f9986e936d229770efdad",
+    "semantic_hash": "5a818d5f854f9986e936d229770efdad"
+  },
+  "playwright.config.ts": {
+    "mtime": 1797617293.1255212,
+    "seen": 1797701329.5374446,
+    "ast_hash": "133827023d43b9ea40febf246000c472",
+    "semantic_hash": "133827023d43b9ea40febf246000c472"
+  },
+  "plugins/file-icons/data/icon-map.json": {
+    "mtime": 1797698271.9550996,
+    "seen": 1797701329.5374453,
+    "ast_hash": "670a72642644e7ad982073a5881812a9",
+    "semantic_hash": "670a72642644e7ad982073a5881812a9"
+  },
+  "plugins/file-icons/manifest.json": {
+    "mtime": 1797698242.6247635,
+    "seen": 1797701329.5374465,
+    "ast_hash": "58e93f4ea496e7632f8158a6457f2ace",
+    "semantic_hash": "58e93f4ea496e7632f8158a6457f2ace"
+  },
+  "plugins/file-icons/src/aliases.ts": {
+    "mtime": 1797698243.334076,
+    "seen": 1797701329.5374472,
+    "ast_hash": "b7a4ed65115c9222de3a5afb9d53581d",
+    "semantic_hash": "b7a4ed65115c9222de3a5afb9d53581d"
+  },
+  "plugins/file-icons/src/index.ts": {
+    "mtime": 1797698243.973787,
+    "seen": 1797701329.5374477,
+    "ast_hash": "11d823138453ae046075a8803caeeab1",
+    "semantic_hash": "11d823138453ae046075a8803caeeab1"
+  },
+  "plugins/file-icons/src/resolver.test.ts": {
+    "mtime": 1797698272.0519814,
+    "seen": 1797701329.537449,
+    "ast_hash": "5fffe770ff7d0c2493d71356604dac96",
+    "semantic_hash": "5fffe770ff7d0c2493d71356604dac96"
+  },
+  "plugins/file-icons/src/resolver.ts": {
+    "mtime": 1797698243.669163,
+    "seen": 1797701329.5374498,
+    "ast_hash": "eda01fc3e6ea90a67bbd51d5511b152d",
+    "semantic_hash": "eda01fc3e6ea90a67bbd51d5511b152d"
+  },
+  "plugins/linux-fs-fallback/Cargo.toml": {
+    "mtime": 1797617385.5524309,
+    "seen": 1797701329.5374506,
+    "ast_hash": "07114a2ca99b499be7da4078b10fbb29",
+    "semantic_hash": "07114a2ca99b499be7da4078b10fbb29"
+  },
+  "plugins/linux-fs-fallback/src/lib.rs": {
+    "mtime": 1797621976.8722866,
+    "seen": 1797701329.537452,
+    "ast_hash": "8d7b2ca21118beff451f11a0fa561d61",
+    "semantic_hash": "8d7b2ca21118beff451f11a0fa561d61"
+  },
+  "plugins/win32-shell-bridge/Cargo.toml": {
+    "mtime": 1797617385.8004563,
+    "seen": 1797701329.5374532,
+    "ast_hash": "8993bf12081e75708dc23c3032a5127c",
+    "semantic_hash": "8993bf12081e75708dc23c3032a5127c"
+  },
+  "plugins/win32-shell-bridge/manifest.json": {
+    "mtime": 1797699898.9514658,
+    "seen": 1797701329.5374541,
+    "ast_hash": "042e0cba2266e6a15a83b5a3d5bbcc1f",
+    "semantic_hash": "042e0cba2266e6a15a83b5a3d5bbcc1f"
+  },
+  "plugins/win32-shell-bridge/src/main.rs": {
+    "mtime": 1797617954.4912474,
+    "seen": 1797701329.5374548,
+    "ast_hash": "8ea55d7627f94e78475ce135a524e62f",
+    "semantic_hash": "8ea55d7627f94e78475ce135a524e62f"
+  },
+  "plugins/win32-shell-bridge/src/unix_stub.rs": {
+    "mtime": 1797617386.1357975,
+    "seen": 1797701329.5374556,
+    "ast_hash": "e23e82b45743ccc0f78a7e3ea0d6d6fd",
+    "semantic_hash": "e23e82b45743ccc0f78a7e3ea0d6d6fd"
+  },
+  "plugins/win32-shell-bridge/src/win32_impl.rs": {
+    "mtime": 1797617954.7869365,
+    "seen": 1797701329.5374563,
+    "ast_hash": "55a9f3285a9dc11a5629f421edb8cc4c",
+    "semantic_hash": "55a9f3285a9dc11a5629f421edb8cc4c"
+  },
+  "tsconfig.base.json": {
+    "mtime": 1797617288.9487567,
+    "seen": 1797701329.5374575,
+    "ast_hash": "07f4ec1c9d098418348016863e29bdb3",
+    "semantic_hash": "07f4ec1c9d098418348016863e29bdb3"
+  },
+  "vitest.config.ts": {
+    "mtime": 1797617293.0578384,
+    "seen": 1797701329.5374582,
+    "ast_hash": "c8dc1872e75b89301d427d96f172dbc5",
+    "semantic_hash": "c8dc1872e75b89301d427d96f172dbc5"
+  },
+  "README.md": {
+    "mtime": 1797698925.7620718,
+    "seen": 1797701329.5374591,
+    "ast_hash": "18652e2d14b68a35da50e05bd411f477",
+    "semantic_hash": "18652e2d14b68a35da50e05bd411f477"
+  },
+  "apps/winfinder-core/index.html": {
+    "mtime": 1797617454.1922064,
+    "seen": 1797701329.5374599,
+    "ast_hash": "8056c22e7703f96245557c59327bcf8e",
+    "semantic_hash": "8056c22e7703f96245557c59327bcf8e"
+  },
+  "docs/ARCHITECTURE.md": {
+    "mtime": 1797617112.856488,
+    "seen": 1797701329.5374608,
+    "ast_hash": "124bae8aa198d46a621f82522f0b7c29",
+    "semantic_hash": "124bae8aa198d46a621f82522f0b7c29"
+  },
+  "docs/PLUGIN_SDK.md": {
+    "mtime": 1797617113.093641,
+    "seen": 1797701329.5374615,
+    "ast_hash": "0adb4fa6d4367f21f2e232b69a25248d",
+    "semantic_hash": "0adb4fa6d4367f21f2e232b69a25248d"
+  },
+  "docs/PRD.md": {
+    "mtime": 1797617112.7510633,
+    "seen": 1797701329.5374627,
+    "ast_hash": "0a4ccad39a7a7aa7467d6a4a4b417604",
+    "semantic_hash": "0a4ccad39a7a7aa7467d6a4a4b417604"
+  },
+  "docs/PROGRESS.md": {
+    "mtime": 1797618225.3893604,
+    "seen": 1797701329.5374644,
+    "ast_hash": "72e06ac2b061e861224a4aa17df419d0",
+    "semantic_hash": "72e06ac2b061e861224a4aa17df419d0"
+  },
+  "docs/THEME_SDK.md": {
+    "mtime": 1797617112.9564097,
+    "seen": 1797701329.5374658,
+    "ast_hash": "e0d855ed3f2aad693689deb613ac164d",
+    "semantic_hash": "e0d855ed3f2aad693689deb613ac164d"
+  },
+  "plugins/file-icons/THIRD_PARTY_NOTICES.md": {
+    "mtime": 1797698242.9643662,
+    "seen": 1797701329.5374672,
+    "ast_hash": "579b5e0639fbb83597f9cca7c9f572a6",
+    "semantic_hash": "579b5e0639fbb83597f9cca7c9f572a6"
+  }
+}

@@ -92,7 +92,7 @@ export const Sidebar: React.FC = () => {
                     className="wf-focusable wf-hover-item flex items-center gap-2.5 px-2.5 py-1.5 text-left text-[13.5px] font-medium w-full border-none cursor-pointer"
                     style={itemStyle(active)}
                   >
-                    <span style={{ color: active ? 'var(--wf-accent)' : 'var(--wf-icon-secondary)' }}>
+                    <span style={{ color: active ? 'var(--wf-text-primary)' : 'var(--wf-icon-secondary)' }}>
                       {sidebarIcon(vf.kind)}
                     </span>
                     <span className="truncate flex-1">{vf.name}</span>
@@ -128,7 +128,7 @@ export const Sidebar: React.FC = () => {
                     style={itemStyle(active)}
                   >
                     <div className="flex items-center gap-2 w-full">
-                      <span style={{ color: active ? 'var(--wf-accent)' : 'var(--wf-icon-secondary)' }}>
+                      <span style={{ color: active ? 'var(--wf-text-primary)' : 'var(--wf-icon-secondary)' }}>
                         {sidebarIcon(vol.kind === 'wsl' ? 'wsl' : 'drive')}
                       </span>
                       <span className="truncate text-[13px] font-medium flex-1">{vol.name}</span>

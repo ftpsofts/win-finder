@@ -145,7 +145,7 @@ export const TitleToolbar: React.FC = () => {
               style={{
                 borderRadius: 'calc(var(--wf-radius-control) - 2px)',
                 background: 'transparent',
-                color: active ? 'var(--wf-accent)' : 'var(--wf-icon-secondary)',
+                color: active ? 'var(--wf-text-primary)' : 'var(--wf-icon-secondary)',
                 border: 'none',
                 cursor: 'pointer',
               }}
@@ -213,7 +213,9 @@ export const TitleToolbar: React.FC = () => {
           className="wf-focusable wf-hover-btn"
           style={{
             ...iconBtnStyle,
-            color: settings.showHiddenFiles ? 'var(--wf-accent)' : 'var(--wf-icon-primary)',
+            background: settings.showHiddenFiles ? 'var(--wf-bg-tab-active)' : 'transparent',
+            color: settings.showHiddenFiles ? 'var(--wf-text-primary)' : 'var(--wf-icon-primary)',
+            boxShadow: settings.showHiddenFiles ? '0 1px 3px rgba(0,0,0,0.12)' : 'none',
           }}
           onClick={() => void toggleHiddenFiles()}
         >
