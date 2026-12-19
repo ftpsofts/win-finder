@@ -29,7 +29,7 @@ winfinder/
 │   └── sample-hello-plugin/         # Reference JS/TS UI plugin (context menu + Quick Look previewer)
 ├── docs/                            # PRD.md, ARCHITECTURE.md, THEME_SDK.md, PLUGIN_SDK.md, PROGRESS.md
 ├── .github/workflows/ci.yml         # GitHub Actions (Windows + Ubuntu matrix)
-├── .forgejo/workflows/ci.yml        # Forgejo Actions (git.ftpsofts.com, Windows + Ubuntu matrix)
+├── .forgejo/workflows/ci.yml        # Git FTP Softs Actions (git.ftpsofts.com, Windows + Ubuntu matrix)
 ├── Cargo.toml                       # Rust workspace root
 ├── package.json                     # npm workspaces root (strictly npm, no yarn/pnpm lockfiles)
 ├── LICENSE                          # Apache-2.0

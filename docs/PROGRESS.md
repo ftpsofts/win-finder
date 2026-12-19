@@ -84,7 +84,7 @@
 - [x] `plugins/sample-hello-plugin` (custom context menu action + custom Quick Look previewer for `.wfnote`/`.hello`)
 - [x] `themes/minimal-test-theme` (right-aligned window controls + contrasting tokens, proving zero core coupling)
 - [x] Broken-plugin resilience verification (Error Boundary isolation in Vitest + Playwright E2E)
-- [x] Tasteful **About / Credits / Sponsor** modal (Fintech Point Software Solutions, Apache-2.0, GitHub + Forgejo `git.ftpsofts.com`, copyable diagnostics)
+- [x] Tasteful **About / Credits / Sponsor** modal (Fintech Point Software Solutions, Apache-2.0, GitHub + Git FTP Softs `git.ftpsofts.com`, copyable diagnostics)
 - [x] `.github/workflows/ci.yml` (Windows + Ubuntu matrix)
 - [x] `.forgejo/workflows/ci.yml` (Windows + Ubuntu matrix)
 - [x] Portfolio-grade `README.md` (architecture diagram, SDK quickstart, credits, sponsor/contact links)
@@ -98,4 +98,4 @@
 - [x] Gate 4: `npm run build` (SDKs + Vite production bundle) — **Clean build**
 - [x] Gate 5: `npm run test:e2e` (Playwright Chromium) — **3/3 E2E suites passed**
 
-> **Note:** For full Linux compilation parity (`cargo check --workspace` on Ubuntu), all Windows-only crates (`windows`, `window-vibrancy`) are strictly isolated under `[target.'cfg(windows)'.dependencies]` and gated with `#[cfg(windows)]`. Running the GitHub/Forgejo Ubuntu CI matrix is the next step once pushed by the maintainer.
+> **Note:** For full Linux compilation parity (`cargo check --workspace` on Ubuntu), all Windows-only crates (`windows`, `window-vibrancy`) are strictly isolated under `[target.'cfg(windows)'.dependencies]` and gated with `#[cfg(windows)]`. Running the GitHub/Git FTP Softs Ubuntu CI matrix is the next step once pushed by the maintainer.

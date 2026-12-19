@@ -86,3 +86,42 @@ pub fn apply_window_vibrancy(window: &tauri::WebviewWindow, preference: &str) {
         let _ = (window, preference);
     }
 }
+
+/// Suppresses the Windows 11 DWM 1px outer frame border and forced corner rounding
+/// on frameless transparent popup windows (such as the floating context menu).
+pub fn disable_window_border(window: &tauri::WebviewWindow) {
+    #[cfg(windows)]
+    {
+        use std::ffi::c_void;
+        use std::mem::size_of;
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::Graphics::Dwm::{
+            DwmSetWindowAttribute, DWMWCP_DONOTROUND, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE,
+            DWMWA_WINDOW_CORNER_PREFERENCE,
+        };
+
+        if let Ok(raw) = window.hwnd() {
+            let hwnd = HWND(raw.0 as *mut c_void);
+            let corner_pref: u32 = DWMWCP_DONOTROUND.0 as u32;
+            let border_none: u32 = DWMWA_COLOR_NONE;
+            unsafe {
+                let _ = DwmSetWindowAttribute(
+                    hwnd,
+                    DWMWA_WINDOW_CORNER_PREFERENCE,
+                    &corner_pref as *const u32 as *const c_void,
+                    size_of::<u32>() as u32,
+                );
+                let _ = DwmSetWindowAttribute(
+                    hwnd,
+                    DWMWA_BORDER_COLOR,
+                    &border_none as *const u32 as *const c_void,
+                    size_of::<u32>() as u32,
+                );
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = window;
+    }
+}

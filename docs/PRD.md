@@ -4,7 +4,7 @@
 > **Product:** WinFinder  
 > **Publisher:** Fintech Point Software Solutions  
 > **License:** Apache-2.0  
-> **Repositories:** GitHub & Forgejo (`git.ftpsofts.com`)  
+> **Repositories:** GitHub & Git FTP Softs (`git.ftpsofts.com`)  
 > **Target Platforms:** Windows 11 (primary), Windows 10 (full parity w/ translucency fallback), Ubuntu Linux (full POSIX dev/CI parity)
 
 ---
@@ -25,7 +25,7 @@ WinFinder is architected on two strict decoupling invariants:
 2. **Tauri v2 Strictness:** Exclusively Tauri `2.x`. Zero Tauri v1 `allowlist` keys in `tauri.conf.json`. All permissions live in `src-tauri/capabilities/default.json` and Tauri v2 plugins.
 3. **Windows + Linux Compilation Parity:** All Windows-only crates (`windows`, `window-vibrancy`, etc.) MUST sit strictly under `[target.'cfg(windows)'.dependencies]` and be gated with `#[cfg(windows)]`. `cargo check --workspace` and `cargo test --workspace` MUST pass on Ubuntu Linux with 0 errors and 0 warnings.
 4. **Zero Hardcoded Theme in Core:** Layout flags (`controlsPosition`, `toolbarStyle`, `windowCornerRadius`, `backdropBlur`, `animationPreset`) and visual tokens come exclusively from `theme-sdk` contracts.
-5. **Git Safety:** Never modify git remotes or push automatically. Dual-remote management (GitHub & Forgejo `git.ftpsofts.com`) belongs strictly to the maintainer.
+5. **Git Safety:** Never modify git remotes or push automatically. Dual-remote management (GitHub & Git FTP Softs `git.ftpsofts.com`) belongs strictly to the maintainer.
 6. **Anti-Drift Protocol:** Re-read this PRD before each milestone. Update `docs/PROGRESS.md` only after all Quality Gates for the current milestone pass.
 
 ---
@@ -78,7 +78,7 @@ WinFinder is architected on two strict decoupling invariants:
 | **Win Shell** | NTFS attributes (`R/H/S/A/C/E/Reparse`) & NTFS ACL summary | Yes | Yes | POSIX mode/owner | M4 |
 | **Extensibility** | JS/TS UI plugins via `wf-plugin://` w/ React Error Boundary isolation | Yes | Yes | Yes | M1 / M5 |
 | **Extensibility** | Native sidecar `.exe` plugins w/ crash recovery & circuit breaker | Yes | Yes | Yes (ELF) | M1 / M5 |
-| **Quality** | `sample-hello-plugin` + `minimal-test-theme` + dual CI (GitHub + Forgejo) | Yes | Yes | Yes | M5 |
+| **Quality** | `sample-hello-plugin` + `minimal-test-theme` + dual CI (GitHub + Git FTP Softs) | Yes | Yes | Yes | M5 |
 
 ---
 
@@ -155,8 +155,8 @@ WinFinder includes a tasteful, theme-styled **About WinFinder** modal accessible
 
 - **Header:** WinFinder wordmark, application icon (supplied by theme or neutral monochrome fallback in core), current semantic version, commit/channel badge, and copyright notice: **© 2026 Fintech Point Software Solutions**.
 - **License & Source Links:** Apache-2.0 badge + clickable external links to the dual-hosted repositories:
-  - GitHub repository (`https://github.com/fintechpoint/winfinder` — configurable via build metadata)
-  - Forgejo mirror (`https://git.ftpsofts.com/fintechpoint/winfinder`)
+  - GitHub repository (`https://github.com/ftpsofts/win-finder` — configurable via build metadata)
+  - Git FTP Softs (`https://git.ftpsofts.com/ftpsofts/win-finder`)
 - **System & Diagnostics:** Copyable runtime summary (App Version, Tauri Version, OS/Arch, Active Theme ID & Version, Active Shell Provider, Loaded Plugins count) for one-click bug reporting.
 - **Credits & Open Source:** Clean scrollable list attributing core open-source dependencies (Tauri, React, Rust/Tokio, `@tanstack/react-virtual`, Framer Motion, Zustand, Tailwind CSS) and community contributors.
 - **Sponsor / Contact:** Tasteful, non-intrusive card with Fintech Point Software Solutions branding, optional Sponsor link, website (`ftpsofts.com`), and issue tracker link. No ads, no nag popups, no telemetry.

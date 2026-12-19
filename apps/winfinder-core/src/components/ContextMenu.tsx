@@ -229,13 +229,13 @@ export const ContextMenu: React.FC = () => {
       const mode = resolveColorMode(colorMode, activeTheme);
       const estHeight = items.reduce(
         (acc, it) => acc + (it.kind === 'sep' ? 9 : it.kind === 'tags' ? 30 : 28),
-        22,
+        34,
       );
       return {
         actionMap,
         payload: { themeId: activeTheme.id, mode, items },
-        width: 252,
-        height: Math.min(720, estHeight),
+        width: 264,
+        height: Math.min(760, estHeight),
       };
     };
 

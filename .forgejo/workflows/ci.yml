@@ -1,4 +1,4 @@
-name: WinFinder Forgejo CI
+name: WinFinder Git FTP Softs CI
 
 on:
   push:

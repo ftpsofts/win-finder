@@ -16,7 +16,7 @@ Built by [Fintech Point Software Solutions](https://ftpsofts.com).
 [![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
 [![Platforms](https://img.shields.io/badge/OS-Windows%2010%20%7C%2011%20%7C%20Ubuntu-0078D6?style=flat-square&logo=windows&logoColor=white)](#platform-support)
 
-[Features](#features) · [How It Works](#how-it-works) · [Getting Started](#getting-started) · [Themes & Plugins](#themes--plugins) · [Forgejo Mirror](https://git.ftpsofts.com/ftpsofts/win-finder)
+[Features](#features) · [How It Works](#how-it-works) · [Getting Started](#getting-started) · [Themes & Plugins](#themes--plugins) · [Git FTP Softs](https://git.ftpsofts.com/ftpsofts/win-finder)
 
 </div>
 
@@ -112,7 +112,7 @@ win-finder/
 # GitHub
 git clone https://github.com/ftpsofts/win-finder.git
 
-# Forgejo Mirror
+# Git FTP Softs
 git clone https://git.ftpsofts.com/ftpsofts/win-finder.git
 
 cd win-finder
@@ -163,5 +163,5 @@ The `file-icons` plugin includes icons from [Material Icon Theme](https://github
 
 - **Website:** [ftpsofts.com](https://ftpsofts.com)
 - **GitHub:** [github.com/ftpsofts/win-finder](https://github.com/ftpsofts/win-finder)
-- **Forgejo Mirror:** [git.ftpsofts.com/ftpsofts/win-finder](https://git.ftpsofts.com/ftpsofts/win-finder)
+- **Git FTP Softs:** [git.ftpsofts.com/ftpsofts/win-finder](https://git.ftpsofts.com/ftpsofts/win-finder)
 - **Sponsor:** [github.com/sponsors/ftpsofts](https://github.com/sponsors/ftpsofts)

@@ -534,31 +534,35 @@ fn wf_open_ctx_menu(
 
     let scale = main_win.scale_factor().unwrap_or(1.0);
     let inner = main_win.inner_position().unwrap_or(PhysicalPosition::new(0, 0));
+    let pad_left = (12.0 * scale).round() as i32;
+    let pad_top = (8.0 * scale).round() as i32;
     let raw_x = inner.x + (client_x * scale).round() as i32;
     let raw_y = inner.y + (client_y * scale).round() as i32;
     let phys_w = (width.max(200.0) * scale).round() as i32;
     let phys_h = (height.max(60.0) * scale).round() as i32;
 
     // Clamp against the monitor bounds (NOT the main window) so the menu can freely
-    // extend outside WinFinder while never going off-screen.
+    // extend outside WinFinder while staying on-screen.
     let (target_x, target_y) = if let Ok(Some(mon)) = main_win.current_monitor() {
         let mp = mon.position();
         let ms = mon.size();
-        let max_x = mp.x + ms.width as i32 - phys_w - 8;
-        let max_y = mp.y + ms.height as i32 - phys_h - 8;
-        let x = if raw_x + phys_w > mp.x + ms.width as i32 - 8 {
-            (raw_x - phys_w).max(mp.x + 8)
+        let left = mp.x;
+        let top = mp.y;
+        let right = left + ms.width as i32 - 4;
+        let bottom = top + ms.height as i32 - 4;
+        let x = if raw_x - pad_left + phys_w > right {
+            (raw_x + pad_left - phys_w).max(left + 4)
         } else {
-            raw_x.clamp(mp.x + 8, max_x.max(mp.x + 8))
+            (raw_x - pad_left).clamp(left + 4, (right - phys_w).max(left + 4))
         };
-        let y = if raw_y + phys_h > mp.y + ms.height as i32 - 8 {
-            (raw_y - phys_h).max(mp.y + 8)
+        let y = if raw_y - pad_top + phys_h > bottom {
+            (raw_y + pad_top - phys_h).max(top + 4)
         } else {
-            raw_y.clamp(mp.y + 8, max_y.max(mp.y + 8))
+            (raw_y - pad_top).clamp(top + 4, (bottom - phys_h).max(top + 4))
         };
         (x, y)
     } else {
-        (raw_x, raw_y)
+        (raw_x - pad_left, raw_y - pad_top)
     };
 
     let _ = ctx_win.set_size(LogicalSize::new(width.max(200.0), height.max(60.0)));
@@ -592,21 +596,26 @@ fn wf_resize_ctx_menu(app: AppHandle, width: f64, height: f64) -> Result<(), FsE
         return Ok(());
     };
     let scale = ctx_win.scale_factor().unwrap_or(1.0);
-    let clamped_w = width.clamp(220.0, 320.0);
-    let mut clamped_h = height.clamp(40.0, 760.0);
+    let clamped_w = width.clamp(220.0, 340.0);
+    let mut clamped_h = height.clamp(40.0, 820.0);
 
-    if let Ok(Some(mon)) = ctx_win.current_monitor() {
+    let monitor = ctx_win
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| app.get_webview_window("main").and_then(|w| w.current_monitor().ok().flatten()));
+    if let Some(mon) = monitor {
         let mp = mon.position();
         let ms = mon.size();
-        let max_mon_h = (ms.height as f64 / scale) - 16.0;
+        let max_mon_h = (ms.height as f64 / scale) - 8.0;
         if clamped_h > max_mon_h {
             clamped_h = max_mon_h.max(120.0);
         }
         let phys_h = (clamped_h * scale).round() as i32;
         if let Ok(pos) = ctx_win.outer_position() {
-            let bottom = mp.y + ms.height as i32 - 8;
+            let bottom = mp.y + ms.height as i32 - 4;
             if pos.y + phys_h > bottom {
-                let new_y = (bottom - phys_h).max(mp.y + 8);
+                let new_y = (bottom - phys_h).max(mp.y + 4);
                 let _ = ctx_win.set_position(PhysicalPosition::new(pos.x, new_y));
             }
         }
@@ -815,9 +824,10 @@ pub fn run() {
             .shadow(false)
             .resizable(false)
             .visible(false)
-            .inner_size(252.0, 260.0)
+            .inner_size(264.0, 260.0)
             .build()
             {
+                chrome::disable_window_border(&ctx_win);
                 let ctx_for_blur = ctx_win.clone();
                 ctx_win.on_window_event(move |ev| {
                     if let tauri::WindowEvent::Focused(false) = ev {

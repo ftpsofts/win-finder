@@ -6,6 +6,12 @@ import { applyActiveTheme, loadRegisteredThemes } from '../themes/registry';
 
 const THEMES = loadRegisteredThemes();
 
+// Invisible transparent padding so the soft drop shadow fades cleanly to 0 before the HWND edge.
+const PAD_X = 24; // px-3 (12 left + 12 right)
+const PAD_TOP = 8; // pt-2
+const PAD_BOTTOM = 14; // pb-3.5
+const PAD_Y = PAD_TOP + PAD_BOTTOM;
+
 /**
  * Standalone transparent popup view rendered inside the `wf-ctx-menu` OS window.
  * Gives the exact macOS Liquid Glass context menu UI while physically extending
@@ -15,6 +21,7 @@ export const ContextMenuWindow: React.FC = () => {
   const [payload, setPayload] = useState<CtxMenuPayload | null>(null);
   const [nonce, setNonce] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
+  const lastSizeRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
 
   useEffect(() => {
     const applyPayload = (next: CtxMenuPayload) => {
@@ -22,6 +29,7 @@ export const ContextMenuWindow: React.FC = () => {
       if (theme) {
         applyActiveTheme(theme, next.mode, 'win11', true, false);
       }
+      lastSizeRef.current = { w: 0, h: 0 };
       setPayload(next);
       setNonce((n) => n + 1);
     };
@@ -49,22 +57,28 @@ export const ContextMenuWindow: React.FC = () => {
   useLayoutEffect(() => {
     const el = menuRef.current;
     if (!el || !payload) return;
+    // Measure scrollHeight + borders (never getBoundingClientRect) so Framer Motion's
+    // initial scale(0.96) and CSS max-height clamping never cause a shrinking feedback loop.
     const syncSize = () => {
-      const rect = el.getBoundingClientRect();
-      // +12px padding accommodates drop shadow inside the frameless popup window.
-      void wfClient.resizeCtxMenu(Math.ceil(rect.width) + 12, Math.ceil(rect.height) + 12);
+      const style = getComputedStyle(el);
+      const borderY =
+        (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0);
+      const fullW = Math.ceil(el.offsetWidth) + PAD_X;
+      const fullH = Math.ceil(el.scrollHeight + borderY) + PAD_Y;
+      if (fullW === lastSizeRef.current.w && fullH === lastSizeRef.current.h) return;
+      lastSizeRef.current = { w: fullW, h: fullH };
+      void wfClient.resizeCtxMenu(fullW, fullH);
     };
     syncSize();
-    const obs = new ResizeObserver(syncSize);
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [payload]);
+    const raf = requestAnimationFrame(syncSize);
+    return () => cancelAnimationFrame(raf);
+  }, [payload, nonce]);
 
   if (!payload) return null;
 
   return (
     <div
-      className="w-full h-full flex items-start justify-start p-1.5"
+      className="w-full h-full flex items-start justify-start px-3 pt-2 pb-3.5"
       style={{ background: 'transparent' }}
       onContextMenu={(e) => {
         e.preventDefault();
@@ -79,7 +93,7 @@ export const ContextMenuWindow: React.FC = () => {
         initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.09, ease: [0.22, 1, 0.36, 1] }}
-        className="wf-mac-menu w-[240px] max-h-[calc(100vh-12px)] overflow-y-auto"
+        className="wf-mac-menu wf-mac-menu-floating w-[240px] max-h-[calc(100vh-22px)] overflow-y-auto"
       >
         {payload.items.map((item) => {
           if (item.kind === 'sep') {

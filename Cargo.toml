@@ -12,7 +12,7 @@ version = "0.1.4"
 edition = "2021"
 license = "Apache-2.0"
 authors = ["Fintech Point Software Solutions"]
-repository = "https://github.com/fintechpoint/winfinder"
+repository = "https://github.com/ftpsofts/win-finder"
 
 [workspace.dependencies]
 async-trait = "0.1"

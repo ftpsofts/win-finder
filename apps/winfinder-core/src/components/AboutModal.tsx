@@ -52,7 +52,7 @@ export const AboutModal: React.FC = () => {
 
         <p className="text-xs leading-relaxed m-0" style={{ color: 'var(--wf-text-secondary)' }}>
           Open-source Windows File Manager delivering full NTFS and shell power inside a swappable,
-          high-refresh Liquid Glass UI. Dual-hosted on GitHub and Forgejo.
+          high-refresh Liquid Glass UI. Dual-hosted on GitHub and Git FTP Softs.
         </p>
 
         <div className="grid grid-cols-2 gap-2 text-xs">
@@ -70,7 +70,7 @@ export const AboutModal: React.FC = () => {
             <ExternalLink size={12} /> GitHub
           </a>
           <a
-            href={REPO_METADATA.forgejoUrl}
+            href={REPO_METADATA.gitFtpSoftsUrl}
             target="_blank"
             rel="noreferrer"
             className="flex items-center justify-center gap-1.5 py-2 px-3 no-underline font-medium"
@@ -80,7 +80,7 @@ export const AboutModal: React.FC = () => {
               borderRadius: 'var(--wf-radius-control)',
             }}
           >
-            <ExternalLink size={12} /> git.ftpsofts.com
+            <ExternalLink size={12} /> Git FTP Softs
           </a>
         </div>
 
