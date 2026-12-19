@@ -571,6 +571,144 @@ pub fn invoke_native_context_menu(_paths: &[String], verb: &str) -> Result<(), F
     Err(FsError::not_supported(verb))
 }
 
+pub fn is_shell_icon_ext(path: &str) -> bool {
+    std::path::Path::new(path)
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|s| {
+            matches!(
+                s.to_ascii_lowercase().as_str(),
+                "exe" | "msi" | "lnk" | "scr" | "cpl" | "ico"
+            )
+        })
+        .unwrap_or(false)
+}
+
+#[cfg(windows)]
+pub fn extract_shell_icon(
+    path: &str,
+    size_px: u32,
+) -> Option<winfinder_shared_types::ThumbnailPayload> {
+    use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
+    use std::ffi::{c_void, OsStr};
+    use std::io::Cursor;
+    use std::os::windows::ffi::OsStrExt;
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::{HWND, SIZE};
+    use windows::Win32::Graphics::Gdi::{
+        DeleteObject, GetDC, GetDIBits, GetObjectW, ReleaseDC, BITMAP, BITMAPINFO,
+        BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS,
+    };
+    use windows::Win32::System::Com::{
+        CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
+    };
+    use windows::Win32::UI::Shell::{
+        IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY,
+    };
+
+    let clamped = size_px.clamp(32, 256);
+    let wide: Vec<u16> = OsStr::new(path)
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+
+    unsafe {
+        let com_hr = CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+        let should_uninit = com_hr.is_ok();
+        let result = (|| -> Option<winfinder_shared_types::ThumbnailPayload> {
+            let factory: IShellItemImageFactory =
+                SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None).ok()?;
+            let sz = SIZE {
+                cx: clamped as i32,
+                cy: clamped as i32,
+            };
+            let hbmp = factory
+                .GetImage(sz, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK)
+                .ok()?;
+
+            let rgba_opt = (|| -> Option<(u32, u32, Vec<u8>)> {
+                let mut bm = BITMAP::default();
+                let got = GetObjectW(
+                    hbmp,
+                    std::mem::size_of::<BITMAP>() as i32,
+                    Some(&mut bm as *mut _ as *mut c_void),
+                );
+                if got == 0 || bm.bmWidth <= 0 || bm.bmHeight <= 0 {
+                    return None;
+                }
+                let w = bm.bmWidth as u32;
+                let h = bm.bmHeight as u32;
+                let mut bmi = BITMAPINFO {
+                    bmiHeader: BITMAPINFOHEADER {
+                        biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+                        biWidth: bm.bmWidth,
+                        // Negative height requests top-down scanlines.
+                        biHeight: -bm.bmHeight,
+                        biPlanes: 1,
+                        biBitCount: 32,
+                        biCompression: BI_RGB.0,
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                };
+                let mut bgra = vec![0u8; (w * h * 4) as usize];
+                let hdc = GetDC(HWND::default());
+                let rows = GetDIBits(
+                    hdc,
+                    hbmp,
+                    0,
+                    h,
+                    Some(bgra.as_mut_ptr() as *mut c_void),
+                    &mut bmi,
+                    DIB_RGB_COLORS,
+                );
+                ReleaseDC(HWND::default(), hdc);
+                if rows == 0 {
+                    return None;
+                }
+
+                let has_alpha = bgra.chunks_exact(4).any(|px| px[3] != 0);
+                for px in bgra.chunks_exact_mut(4) {
+                    let (b, g, r, a) = (px[0], px[1], px[2], px[3]);
+                    if !has_alpha {
+                        px[0] = r;
+                        px[1] = g;
+                        px[2] = b;
+                        px[3] = 255;
+                    } else if a == 0 || a == 255 {
+                        px[0] = r;
+                        px[1] = g;
+                        px[2] = b;
+                    } else {
+                        let af = a as u32;
+                        px[0] = (((r as u32) * 255 + af / 2) / af).min(255) as u8;
+                        px[1] = (((g as u32) * 255 + af / 2) / af).min(255) as u8;
+                        px[2] = (((b as u32) * 255 + af / 2) / af).min(255) as u8;
+                    }
+                }
+                Some((w, h, bgra))
+            })();
+
+            let _ = DeleteObject(hbmp);
+            let (w, h, rgba) = rgba_opt?;
+            let img = image::RgbaImage::from_raw(w, h, rgba)?;
+            let mut png = Cursor::new(Vec::new());
+            img.write_to(&mut png, image::ImageFormat::Png).ok()?;
+            Some(winfinder_shared_types::ThumbnailPayload {
+                path: path.to_string(),
+                size_px: clamped,
+                mime_type: "image/png".to_string(),
+                data_base64: BASE64.encode(png.into_inner()),
+                from_cache: false,
+            })
+        })();
+        if should_uninit {
+            CoUninitialize();
+        }
+        result
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

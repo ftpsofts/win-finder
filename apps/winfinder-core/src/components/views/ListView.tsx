@@ -27,13 +27,17 @@ export const ListView: React.FC<ListViewProps> = ({ entries }) => {
 
   const setSort = useAppStore((s) => s.setSort);
   const setSelection = useAppStore((s) => s.setSelection);
-  const navigate = useAppStore((s) => s.navigate);
+  const openEntry = useAppStore((s) => s.openEntry);
   const toggleListExpand = useAppStore((s) => s.toggleListExpand);
   const openContextMenu = useAppStore((s) => s.openContextMenu);
   const moveEntriesToFolder = useAppStore((s) => s.moveEntriesToFolder);
   const setQuickLookEntry = useAppStore((s) => s.setQuickLookEntry);
 
   const parentRef = useRef<HTMLDivElement>(null);
+  const quickLookTimerRef = useRef<number | null>(null);
+  React.useEffect(() => () => {
+    if (quickLookTimerRef.current !== null) window.clearTimeout(quickLookTimerRef.current);
+  }, []);
   const selectedSet = useMemo(() => new Set(selectedPaths), [selectedPaths]);
 
   // Flatten top-level entries plus any expanded subfolder disclosure children
@@ -157,6 +161,10 @@ export const ListView: React.FC<ListViewProps> = ({ entries }) => {
                 }}
                 onClick={(e) => {
                   e.stopPropagation();
+                  if (quickLookTimerRef.current !== null) {
+                    window.clearTimeout(quickLookTimerRef.current);
+                    quickLookTimerRef.current = null;
+                  }
                   if (wasRecentOsDrag()) return;
                   if (e.ctrlKey || e.metaKey) {
                     const next = selected
@@ -165,14 +173,22 @@ export const ListView: React.FC<ListViewProps> = ({ entries }) => {
                     setSelection(next, entry.path);
                   } else {
                     setSelection([entry.path], entry.path);
-                    if (isMediaFile(entry)) {
-                      setQuickLookEntry(entry);
+                    // Wait past double-click window so double-clicking media opens the default handler.
+                    if (isMediaFile(entry) && e.detail < 2) {
+                      quickLookTimerRef.current = window.setTimeout(() => {
+                        quickLookTimerRef.current = null;
+                        setQuickLookEntry(entry);
+                      }, 240);
                     }
                   }
                 }}
                 onDoubleClick={(e) => {
                   e.stopPropagation();
-                  if (isFolder) void navigate(entry.path);
+                  if (quickLookTimerRef.current !== null) {
+                    window.clearTimeout(quickLookTimerRef.current);
+                    quickLookTimerRef.current = null;
+                  }
+                  openEntry(entry);
                 }}
                 onContextMenu={(e) => {
                   e.preventDefault();

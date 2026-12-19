@@ -16,6 +16,7 @@ export const ColumnView: React.FC<ColumnViewProps> = ({ entries }) => {
   const columnMap = useAppStore((s) => s.columnEntriesByPath);
   const loadSubfolderChildren = useAppStore((s) => s.loadSubfolderChildren);
   const setSelection = useAppStore((s) => s.setSelection);
+  const openEntry = useAppStore((s) => s.openEntry);
   const setQuickLookEntry = useAppStore((s) => s.setQuickLookEntry);
 
   const [chain, setChain] = useState<string[]>([activeTab.path]);
@@ -68,6 +69,7 @@ export const ColumnView: React.FC<ColumnViewProps> = ({ entries }) => {
                       setChain(chain.slice(0, colIdx + 1));
                     }
                   }}
+                  onDoubleClick={() => openEntry(entry)}
                   aria-selected={isSelected}
                   className="wf-hover-item flex items-center gap-2 px-2.5 py-1.5 text-left text-[13px] font-medium border-none cursor-pointer w-full"
                   style={{

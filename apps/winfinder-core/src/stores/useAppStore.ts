@@ -23,7 +23,7 @@ import {
   createBuiltinPluginRecords,
   type LoadedPluginRecord,
 } from '../plugins/pluginHost';
-import { basename, ICON_SIZE_MAX, ICON_SIZE_MIN, joinPath, parentPath } from '../utils/format';
+import { basename, ICON_SIZE_MAX, ICON_SIZE_MIN, isFolderKind, joinPath, parentPath } from '../utils/format';
 
 export interface TabState {
   id: string;
@@ -170,6 +170,7 @@ interface AppStoreState {
   togglePluginEnabled: (pluginId: string) => void;
 
   // Modals & Chrome
+  openEntry: (entry: FileEntry) => void;
   openContextMenu: (x: number, y: number, entries: FileEntry[], isBackground: boolean) => void;
   closeContextMenu: () => void;
   setQuickLookEntry: (entry: FileEntry | null) => void;
@@ -1151,6 +1152,22 @@ export const useAppStore = create<AppStoreState>((set, get) => {
         persistSettings(settings);
         return { plugins, settings };
       });
+    },
+
+    openEntry(entry) {
+      if (isFolderKind(entry.kind)) {
+        void get().navigate(entry.path);
+      } else if (entry.extension === 'zip') {
+        set({ archiveModal: { mode: 'extract', entry } });
+      } else {
+        void wfClient.openDefault(entry.path).catch((err: unknown) => {
+          get().pushToast({
+            title: 'Unable to Open File',
+            body: (err as { message?: string })?.message ?? String(err),
+            level: 'error',
+          });
+        });
+      }
     },
 
     openContextMenu(x, y, entries, isBackground) {

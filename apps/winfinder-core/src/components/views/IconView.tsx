@@ -19,6 +19,7 @@ export const IconView: React.FC<ViewProps> = ({ entries }) => {
   const focused = useAppStore((s) => s.focused);
   const setSelection = useAppStore((s) => s.setSelection);
   const navigate = useAppStore((s) => s.navigate);
+  const openEntry = useAppStore((s) => s.openEntry);
   const openContextMenu = useAppStore((s) => s.openContextMenu);
   const moveEntriesToFolder = useAppStore((s) => s.moveEntriesToFolder);
   const setQuickLookEntry = useAppStore((s) => s.setQuickLookEntry);
@@ -28,6 +29,11 @@ export const IconView: React.FC<ViewProps> = ({ entries }) => {
   const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const springTimerRef = useRef<number | null>(null);
+  const quickLookTimerRef = useRef<number | null>(null);
+
+  React.useEffect(() => () => {
+    if (quickLookTimerRef.current !== null) window.clearTimeout(quickLookTimerRef.current);
+  }, []);
 
   React.useEffect(() => {
     const el = parentRef.current;
@@ -196,6 +202,10 @@ export const IconView: React.FC<ViewProps> = ({ entries }) => {
                     }}
                     onClick={(e) => {
                       e.stopPropagation();
+                      if (quickLookTimerRef.current !== null) {
+                        window.clearTimeout(quickLookTimerRef.current);
+                        quickLookTimerRef.current = null;
+                      }
                       if (wasRecentOsDrag()) return;
                       if (e.ctrlKey || e.metaKey) {
                         const next = selected
@@ -204,14 +214,22 @@ export const IconView: React.FC<ViewProps> = ({ entries }) => {
                         setSelection(next, entry.path);
                       } else {
                         setSelection([entry.path], entry.path);
-                        if (isMediaFile(entry)) {
-                          setQuickLookEntry(entry);
+                        // Wait past double-click window so double-clicking media opens the default handler.
+                        if (isMediaFile(entry) && e.detail < 2) {
+                          quickLookTimerRef.current = window.setTimeout(() => {
+                            quickLookTimerRef.current = null;
+                            setQuickLookEntry(entry);
+                          }, 240);
                         }
                       }
                     }}
                     onDoubleClick={(e) => {
                       e.stopPropagation();
-                      if (isFolder) void navigate(entry.path);
+                      if (quickLookTimerRef.current !== null) {
+                        window.clearTimeout(quickLookTimerRef.current);
+                        quickLookTimerRef.current = null;
+                      }
+                      openEntry(entry);
                     }}
                     onContextMenu={(e) => {
                       e.preventDefault();

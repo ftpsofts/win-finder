@@ -14,7 +14,7 @@ interface GalleryViewProps {
 export const GalleryView: React.FC<GalleryViewProps> = ({ entries }) => {
   const selectedPaths = useAppStore((s) => s.selectedPaths);
   const setSelection = useAppStore((s) => s.setSelection);
-  const navigate = useAppStore((s) => s.navigate);
+  const openEntry = useAppStore((s) => s.openEntry);
   const setQuickLookEntry = useAppStore((s) => s.setQuickLookEntry);
   const filmstripRef = useRef<HTMLDivElement>(null);
 
@@ -122,9 +122,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({ entries }) => {
                 type="button"
                 onPointerDown={(e) => startPointerOsDrag(e, [entry.path])}
                 onClick={() => setSelection([entry.path], entry.path)}
-                onDoubleClick={() => {
-                  if (isFolderKind(entry.kind)) void navigate(entry.path);
-                }}
+                onDoubleClick={() => openEntry(entry)}
                 aria-selected={isActive}
                 className="wf-hover-card absolute top-0 bottom-0 flex flex-col items-center justify-center gap-1 p-1.5 border-none cursor-pointer"
                 style={{

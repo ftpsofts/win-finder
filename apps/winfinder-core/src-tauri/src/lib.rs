@@ -140,6 +140,16 @@ async fn wf_get_thumbnail(
     if let Some(hit) = state.thumb_cache.get(&key) {
         return Ok(Some(hit));
     }
+    #[cfg(windows)]
+    if shell_menu::is_shell_icon_ext(&path) {
+        let p = path.clone();
+        if let Ok(Some(icon)) =
+            tokio::task::spawn_blocking(move || shell_menu::extract_shell_icon(&p, size_px)).await
+        {
+            state.thumb_cache.insert(key, icon.clone());
+            return Ok(Some(icon));
+        }
+    }
     if let Some(generated) = state.provider.get_thumbnail(&path, size_px).await? {
         state.thumb_cache.insert(key, generated.clone());
         return Ok(Some(generated));
@@ -248,7 +258,49 @@ async fn wf_empty_trash(state: State<'_, AppState>) -> Result<(), FsError> {
 
 #[tauri::command]
 async fn wf_open_default(state: State<'_, AppState>, path: String) -> Result<(), FsError> {
-    state.provider.open_default(&path).await
+    #[cfg(windows)]
+    {
+        let _ = state;
+        return tokio::task::spawn_blocking(move || {
+            use std::ffi::OsStr;
+            use std::os::windows::ffi::OsStrExt;
+            use windows::core::PCWSTR;
+            use windows::Win32::Foundation::HWND;
+            use windows::Win32::UI::Shell::ShellExecuteW;
+            use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+            let file: Vec<u16> = OsStr::new(&path)
+                .encode_wide()
+                .chain(std::iter::once(0))
+                .collect();
+            let hinst = unsafe {
+                ShellExecuteW(
+                    HWND::default(),
+                    PCWSTR::null(),
+                    PCWSTR(file.as_ptr()),
+                    PCWSTR::null(),
+                    PCWSTR::null(),
+                    SW_SHOWNORMAL,
+                )
+            };
+            if hinst.0 as isize <= 32 {
+                return Err(FsError::io(
+                    &path,
+                    format!(
+                        "No default handler available (ShellExecuteW code {})",
+                        hinst.0 as isize
+                    ),
+                ));
+            }
+            Ok(())
+        })
+        .await
+        .map_err(|e| FsError::io("open", e))?;
+    }
+    #[cfg(not(windows))]
+    {
+        state.provider.open_default(&path).await
+    }
 }
 
 #[tauri::command]

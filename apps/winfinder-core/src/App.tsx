@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { FolderOpen } from 'lucide-react';
 import { useAppStore, filterVisibleEntries } from './stores/useAppStore';
-import { computeWheelIconSize, isFolderKind, sortEntries } from './utils/format';
+import { computeWheelIconSize, sortEntries } from './utils/format';
 import { matchKeyAction } from './utils/keymap';
 import { TitleToolbar } from './components/TitleToolbar';
 import { TabBar } from './components/TabBar';
@@ -24,7 +24,6 @@ import { GetInfoModal } from './components/GetInfoModal';
 import { AboutModal } from './components/AboutModal';
 import { SettingsModal } from './components/SettingsModal';
 import { ErrorToastStack } from './components/ErrorToast';
-import { wfClient } from './ipc/client';
 
 export const App: React.FC = () => {
   const init = useAppStore((s) => s.init);
@@ -125,9 +124,7 @@ export const App: React.FC = () => {
         case 'open':
           if (firstSelected) {
             e.preventDefault();
-            if (isFolderKind(firstSelected.kind)) void state.navigate(firstSelected.path);
-            else if (firstSelected.extension === 'zip') state.setArchiveModal({ mode: 'extract', entry: firstSelected });
-            else void wfClient.openDefault(firstSelected.path);
+            state.openEntry(firstSelected);
           }
           break;
         case 'refresh':

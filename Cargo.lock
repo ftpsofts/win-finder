@@ -5511,6 +5511,7 @@ dependencies = [
  "dirs",
  "drag",
  "getrandom 0.2.17",
+ "image",
  "linux-fs-fallback",
  "lopdf",
  "lru",

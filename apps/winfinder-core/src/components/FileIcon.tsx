@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   File,
   FileArchive,
@@ -15,8 +15,12 @@ import {
 } from 'lucide-react';
 import type { FileEntry } from '@winfinder/shared-types';
 import { resolveFileIconUrl } from '@plugins/file-icons/src/index';
+import { isTauriRuntime, wfClient } from '../ipc/client';
 import { useAppStore } from '../stores/useAppStore';
 import { resolveColorMode } from '../themes/registry';
+
+const SHELL_ICON_EXTS = new Set(['exe', 'msi', 'lnk', 'scr', 'cpl', 'ico']);
+const shellIconCache = new Map<string, string | null>();
 
 interface FileIconProps {
   entry: FileEntry;
@@ -28,6 +32,63 @@ export const FileIcon: React.FC<FileIconProps> = ({ entry, size = 18 }) => {
     s.plugins.some((p) => p.manifest.id === 'file-icons' && p.enabled),
   );
   const mode = useAppStore((s) => resolveColorMode(s.settings.colorMode, s.activeTheme));
+  const ext = entry.extension.toLowerCase();
+  const wantsShellIcon =
+    isTauriRuntime() &&
+    entry.kind !== 'directory' &&
+    entry.kind !== 'virtual' &&
+    SHELL_ICON_EXTS.has(ext);
+  const bucketSize = size > 48 ? 128 : 64;
+  const cacheKey = `${entry.path}|${bucketSize}`;
+  const [shellIconUrl, setShellIconUrl] = useState<string | null>(() =>
+    wantsShellIcon ? (shellIconCache.get(cacheKey) ?? null) : null,
+  );
+
+  useEffect(() => {
+    if (!wantsShellIcon) {
+      setShellIconUrl(null);
+      return;
+    }
+    if (shellIconCache.has(cacheKey)) {
+      setShellIconUrl(shellIconCache.get(cacheKey) ?? null);
+      return;
+    }
+    let cancelled = false;
+    void wfClient
+      .getThumbnail(entry.path, bucketSize)
+      .then((res) => {
+        const url = res ? `data:${res.mimeType};base64,${res.dataBase64}` : null;
+        shellIconCache.set(cacheKey, url);
+        if (!cancelled) setShellIconUrl(url);
+      })
+      .catch(() => {
+        shellIconCache.set(cacheKey, null);
+        if (!cancelled) setShellIconUrl(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [wantsShellIcon, cacheKey, entry.path, bucketSize]);
+
+  if (shellIconUrl) {
+    return (
+      <img
+        src={shellIconUrl}
+        alt=""
+        width={size}
+        height={size}
+        draggable={false}
+        style={{
+          width: size,
+          height: size,
+          objectFit: 'contain',
+          display: 'block',
+          flexShrink: 0,
+          pointerEvents: 'none',
+        }}
+      />
+    );
+  }
 
   if (fileIconsEnabled) {
     const iconUrl = resolveFileIconUrl(entry, { mode });
@@ -66,7 +127,6 @@ export const FileIcon: React.FC<FileIconProps> = ({ entry, size = 18 }) => {
   if (entry.kind === 'symlink' || entry.kind === 'junction') {
     return <FolderSymlink size={size} style={{ color: 'var(--wf-icon-folder)' }} strokeWidth={1.7} />;
   }
-  const ext = entry.extension.toLowerCase();
   if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp'].includes(ext)) {
     return <FileImage size={size} style={{ color: 'var(--wf-tag-purple)' }} strokeWidth={1.7} />;
   }

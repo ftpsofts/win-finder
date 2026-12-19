@@ -5,7 +5,6 @@ import { useAppStore } from '../stores/useAppStore';
 import { isTauriRuntime, wfClient, type CtxMenuItemPayload } from '../ipc/client';
 import { gatherPluginMenuItems, runPluginCommand, type MergedPluginMenuItem } from '../plugins/pluginHost';
 import { resolveColorMode } from '../themes/registry';
-import { isFolderKind } from '../utils/format';
 
 function isValidActionLabel(raw: string | undefined): boolean {
   const l = raw?.trim().toLowerCase() ?? '';
@@ -23,7 +22,7 @@ export const ContextMenu: React.FC = () => {
   const clipboard = useAppStore((s) => s.clipboard);
 
   const close = useAppStore((s) => s.closeContextMenu);
-  const navigate = useAppStore((s) => s.navigate);
+  const openEntry = useAppStore((s) => s.openEntry);
   const setQuickLookEntry = useAppStore((s) => s.setQuickLookEntry);
   const setGetInfoEntry = useAppStore((s) => s.setGetInfoEntry);
   const startRename = useAppStore((s) => s.startRename);
@@ -131,11 +130,7 @@ export const ContextMenu: React.FC = () => {
         addItem('Refresh', () => void refresh());
       } else {
         if (first) {
-          addItem('Open', () => {
-            if (isFolderKind(first.kind)) void navigate(first.path);
-            else if (first.extension === 'zip') setArchiveModal({ mode: 'extract', entry: first });
-            else void wfClient.openDefault(first.path);
-          });
+          addItem('Open', () => openEntry(first));
           addItem('Quick Look', () => setQuickLookEntry(first));
           addItem('Get Info', () => setGetInfoEntry(first));
         }
@@ -395,12 +390,7 @@ export const ContextMenu: React.FC = () => {
           </>
         ) : (
           <>
-            {first &&
-              rowBtn('Open', () => {
-                if (isFolderKind(first.kind)) void navigate(first.path);
-                else if (first.extension === 'zip') setArchiveModal({ mode: 'extract', entry: first });
-                else void wfClient.openDefault(first.path);
-              })}
+            {first && rowBtn('Open', () => openEntry(first))}
             {first && rowBtn('Quick Look', () => setQuickLookEntry(first))}
             {first && rowBtn('Get Info', () => setGetInfoEntry(first))}
             {divider('d-1')}
