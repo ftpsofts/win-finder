@@ -22,14 +22,14 @@ Open a Pull Request into `main`, wait for CI (`Rust (ubuntu-latest)`, `Rust (win
 
 ## 2. Releases (MSI & NSIS)
 
-Merging a PR into `main` runs CI checks but does **not** automatically publish a release for every typo or refactor PR. To cut a versioned release:
+Merging normal PRs into `main` runs CI checks without creating a release. To cut a versioned release while keeping `main` locked:
 
-1. **Recommended (GitHub Actions UI):** Go to **Actions → Release Windows (MSI & NSIS) → Run workflow**, choose `patch`, `minor`, `major`, or `from-commits`.
-   - Bumps all 12 workspace/manifest files via `scripts/bump-version.mjs`
-   - Syncs `package-lock.json` and `Cargo.lock`
-   - Commits `chore(release): vX.Y.Z [skip ci]` and tags `vX.Y.Z`
-   - Builds `.msi` and `-setup.exe` (NSIS), generates `SHA256SUMS.txt`, and publishes a GitHub Release with auto-generated notes.
-2. **Manual tag:** Bump locally with `node scripts/bump-version.mjs patch|minor|major`, sync lockfiles (`npm install --package-lock-only && cargo update -w`), merge via PR, then push tag `vX.Y.Z`.
+1. **GitHub Actions UI (recommended):** Go to **Actions → Release Windows (MSI & NSIS) → Run workflow** and choose `patch`, `minor`, `major`, or `from-commits`.
+   - Bumps all workspace/manifest version files via `scripts/bump-version.mjs` and syncs `package-lock.json` and `Cargo.lock`.
+   - Pushes `release/vX.Y.Z` and opens a PR into `main` automatically via `secrets.RELEASE_TOKEN` (or prints a 1-click PR link in the workflow summary if `RELEASE_TOKEN` is unavailable/pending approval).
+   - Once CI passes, merge the release PR into `main`.
+   - The `detect-release` job notices the new `package.json` version, pauses at the `release` environment for approval, builds `.msi` and `-setup.exe` (NSIS) + `SHA256SUMS.txt`, and publishes the GitHub Release (creating tag `vX.Y.Z`).
+2. **Manual tag:** Bump locally with `node scripts/bump-version.mjs patch|minor|major`, sync lockfiles (`npm install --package-lock-only && cargo update -w`), merge via PR, or push tag `vX.Y.Z`.
 
 ## 3. Repository Settings Checklist (Maintainers)
 
@@ -45,4 +45,5 @@ Enable these rules on **GitHub** (`Settings → Rules → Rulesets` or `Branches
   - Require branches to be up to date before merging.
   - Block force pushes and branch deletion.
   - Allow **Squash merging** as the default and enable **Automatically delete head branches**.
-- For the `Release Windows` workflow to commit the version bump to protected `main`, add the `github-actions[bot]` / release workflow bypass (or use tag-push releases from a local bump PR if you want zero bots bypassing `main`!).
+- Add a **Tag ruleset** matching `v*` to block force updates and deletions (and restrict creation to admins if using `RELEASE_TOKEN`).
+- Add a **`release` Environment** (`Settings → Environments`) with **Required reviewers** set to the owner/maintainers who approve publishing releases.
