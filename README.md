@@ -2,89 +2,77 @@
 
 <img src="./docs/assets/winfinder-banner.gif" alt="WinFinder by Fintech Point Software Solutions" width="100%" />
 
-<br />
-
 # WinFinder
 
-A fast, open-source file manager for Windows that feels like macOS Finder but works the way Windows users expect.
+A Windows file manager with Finder-style views, built-in archive and PDF tools, and dedicated FTP/FTPS and SSH/SFTP plugins.
 
 Built by [Fintech Point Software Solutions](https://ftpsofts.com).
 
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg?style=flat-square)](./LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-555555?style=flat-square)](./LICENSE)
 [![Tauri v2](https://img.shields.io/badge/Tauri-v2-24C8DB?style=flat-square&logo=tauri&logoColor=white)](https://tauri.app)
-[![Rust](https://img.shields.io/badge/Rust-Backend-000000?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org)
-[![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
-[![Platforms](https://img.shields.io/badge/OS-Windows%2010%20%7C%2011%20%7C%20Ubuntu-0078D6?style=flat-square&logo=windows&logoColor=white)](#platform-support)
+[![Rust](https://img.shields.io/badge/Rust-Engine-1F2328?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org)
+[![React 19](https://img.shields.io/badge/React-19-2F363D?style=flat-square&logo=react&logoColor=61DAFB)](https://react.dev)
+[![Platforms](https://img.shields.io/badge/OS-Windows%2010%20%7C%2011%20%7C%20Ubuntu-3B434B?style=flat-square)](#platform-support)
 
-[Features](#features) · [How It Works](#how-it-works) · [Getting Started](#getting-started) · [Themes & Plugins](#themes--plugins) · [Git FTP Softs](https://git.ftpsofts.com/ftpsofts/win-finder)
+[Features](#features) · [How It Works](#how-it-works) · [Getting Started](#getting-started) · [Contributing](#contributing-and-releases) · [Git FTP Softs](https://git.ftpsofts.com/ftpsofts/win-finder)
 
 </div>
 
 ---
 
-## About
-
-WinFinder is for people who like Finder's clean layout, tabs, Miller Columns, and Quick Look previews, while using Windows every day.
-
-The app is split into three parts:
-
-- **Swappable themes:** The default liquid glass look lives in its own theme package, not inside the core app. You can swap themes or build your own without touching the app code.
-- **Plugins:** Built-in and external plugins add extra features like real file icons, custom previews, and Windows shell integration. You can turn plugins on or off in Settings.
-- **Fast on big folders:** File lists only render what's visible on screen, so folders with 50,000+ items stay smooth. Background loading cancels cleanly when you click into another folder, and thumbnails are cached in memory.
-
----
+WinFinder is built for people who want Miller Columns, tabs, and <kbd>Space</kbd> previews on Windows without giving up Windows shortcuts, native executable icons, or Explorer-level shell menus. Everything beyond the core engine lives in swappable theme and plugin packages.
 
 ## Features
 
-| Area | What you get |
-| :--- | :--- |
-| **Four views** | **Icon**, **List** (sortable columns and expandable folders), **Column** (Miller Columns with a preview pane), and **Gallery** (big preview with a filmstrip). Hold **`Ctrl`/`Cmd` + mouse wheel** in Icon view to smoothly resize icons. |
-| **Liquid water glass look** | Translucent light and dark theme with subtle drifting water-light shading across the whole window, frosted panels, and Windows 11 Acrylic blur. Animations turn off if your system prefers reduced motion. |
-| **Real file and folder icons** | Includes the **`file-icons`** plugin with **1,261 SVG icons** (from Material Icon Theme, MIT). It matches file extensions, compound extensions (like `.test.tsx` or `.tar.gz`), exact filenames (like `package.json`, `Cargo.toml`, `Dockerfile`), and even guesses folder icons from names like *Wedding Photos*, *Client Invoices*, or *Game Saves*. Works completely offline and can be toggled in Settings. |
-| **Built-in ZIP & Unzip** | No extra archive app needed. **Compress** with Deflate, Zstd, BZip2, or Store, compression levels 0–9, **AES-256 password protection**, exclude patterns (like `node_modules, .git`), root-folder toggle, and archive comments. **Open/Extract** lets you browse contents, search entries, extract only selected files, unlock encrypted ZIPs, pick where to extract (*Here*, *Folder*, or *Custom*), handle duplicates (*Replace*, *Skip*, *Keep Both*), flatten or keep folders, and run an integrity test. |
-| **PDF password tools** | Open locked PDFs right inside **Quick Look** by entering the password. You can also **set, change, or remove AES-256 passwords** on PDFs, choose Print / Copy / Modify / Annotate permissions, and save as a copy so your original file stays safe. |
-| **Quick Look (`Space`)** | Preview images, video, audio, PDFs, code, JSON, Markdown, and text files without opening another app. |
-| **3rd-party app support** | Right-click menus show **Windows-registered app actions** for the selected file or folder (like editors and terminals) alongside *Show in File Explorer* and *Windows Properties*. Other apps can also launch WinFinder to open a folder or select a file using a plain path, `/select,<path>`, `--select <path>`, or `file://` URL — if WinFinder is already open, it brings that window forward instead of opening a duplicate. |
-| **Everyday file tools** | Tabs, drag and drop (including dragging files out to browsers and other apps), copy/move queue, conflict prompt (*Replace*, *Skip*, *Keep Both*), Undo/Redo (`Ctrl+Z` / `Ctrl+Y`), Batch Rename, Get Info with NTFS info, color tags, and show/hide hidden & system files (`Ctrl+Shift+.` or `Ctrl+H`). |
-| **Shortcuts** | Uses **Windows shortcuts by default** (`Enter` opens, `F2` renames, **`F5` / `Ctrl+R`** refreshes the current folder without reloading the app). Switch to **macOS shortcuts** (`Enter` renames, `Ctrl/⌘+O` opens) in one click from the status bar or Settings. |
+Select any guide to see how a feature works, layout previews, and step-by-step instructions.
+
+| Feature | Summary | Guide |
+| :--- | :--- | :--- |
+| **Views, Search, and Trash** | Icon, List, Column, and Gallery views (virtualized for 50,000+ items), tabs, recursive subdirectory search, drag and drop, undo/redo, batch rename, and a dedicated Trash bar with **Empty Trash**, **Restore**, and **Delete Permanently**. | [Read guide](./docs/features/views-and-navigation.md) |
+| **FTP / FTPS Client** | Pure-Rust dual-pane workspace (`suppaftp` + `rustls`): Site Manager, Plain / Explicit / Implicit FTPS, cert pinning, `MLSD` + Unix/DOS `LIST` parser, atomic uploads, resume, `SITE CHMOD`, directory compare, raw command console, and masked logs. | [Read guide](./docs/features/ftp-ftps.md) |
+| **SSH / SFTP Client** | Pure-Rust workspace (`russh` + `russh-sftp`): `~/.ssh/config` import, `known_hosts` SHA-256 verification with mismatch blocking, Ed25519 key generator, dual-pane SFTP with SHA-256 upload check, command terminal, and local `-L` port forwarding. | [Read guide](./docs/features/ssh-sftp.md) |
+| **File & Executable Icons** | Real embedded Windows shell icons for `.exe`, `.msi`, `.lnk`, `.scr`, `.cpl`, and `.ico` files, paired with 1,261 offline Material Icon Theme SVGs (compound extensions, exact filenames, and folder-name guessing). | [Read guide](./docs/features/file-icons.md) |
+| **Liquid Glass Theme** | Standalone light/dark theme package using `--wf-*` design tokens, Windows 11 Acrylic, Windows 10 blur fallback, CSS `backdrop-filter` on Linux, and reduced-motion support. | [Read guide](./docs/features/liquid-glass-theme.md) |
+| **ZIP & Unzip** | Deflate, Zstd, BZip2, and Store compression (levels 0–9), AES-256 password protection, exclude patterns, selective extraction, duplicate handling, and integrity checks. | [Read guide](./docs/features/archives-zip.md) |
+| **PDF Password Tools** | Unlock encrypted PDFs inline inside Quick Look, set or change AES-256 open/owner passwords, configure Print/Copy/Modify/Annotate permissions, and save unlocked copies safely. | [Read guide](./docs/features/pdf-security.md) |
+| **Quick Look & Shortcuts** | <kbd>Space</kbd> previews for media, PDFs, code, and text; one-click switch between Windows and macOS keymaps; floating context menus with Windows-registered app verbs and single-instance launch arguments. | [Read guide](./docs/features/quick-look-and-shortcuts.md) |
 
 ---
 
 ## Platform Support
 
-| Platform | Window look | Filesystem adapter | Status |
+| Platform | Window backdrop | Filesystem adapter | Status |
 | :--- | :--- | :--- | :--- |
-| **Windows 11** | Native Acrylic backdrop with liquid water glass | Windows Registry menu + `win32-shell-bridge` | Primary target |
-| **Windows 10** | Translucent fallback without drag lag, Aero Snap | Windows Registry menu + `win32-shell-bridge` | Primary target |
-| **Ubuntu Linux** | CSS `backdrop-filter` fallback | `linux-fs-fallback` (POSIX) | Dev & CI |
+| Windows 11 | Native Acrylic via DWM | Windows Registry menus + `win32-shell-bridge` | Primary target |
+| Windows 10 | Lightweight blur fallback (no drag lag) | Windows Registry menus + `win32-shell-bridge` | Primary target |
+| Ubuntu Linux | CSS `backdrop-filter` | `linux-fs-fallback` (POSIX) | Dev and CI |
 
 ---
 
 ## How It Works
 
-1. **`apps/winfinder-core`** runs the Tauri v2 window, Rust file engine (directory watching that releases handles when you leave or rename folders, ZIP/Unzip, PDF security, launch arg handling, and Windows shell menu discovery), and the React 19 UI.
-2. **`themes/macos-liquid-finder`** controls colors, glass blur, layout, and window buttons.
-3. **`plugins/file-icons`** provides the offline SVG icon pack and folder-name matcher.
-4. **`plugins/win32-shell-bridge`** is the Windows sidecar; **`plugins/linux-fs-fallback`** handles POSIX systems for development and CI.
+WinFinder separates the host shell, themes, and plugins so features can be toggled, audited, or replaced independently.
 
 ```mermaid
 flowchart LR
-    Core["apps/winfinder-core<br/>(Tauri v2 + React 19)"]
+    Core["apps/winfinder-core<br/>Tauri v2 · Rust · React 19"]
     SDK["packages/<br/>theme-sdk · plugin-sdk · shared-types"]
-    Theme["themes/<br/>macos-liquid-finder"]
-    Icons["plugins/file-icons<br/>(1,261 SVG Icons)"]
-    Win32["plugins/win32-shell-bridge<br/>(Windows Sidecar)"]
-    Linux["plugins/linux-fs-fallback<br/>(POSIX Adapter)"]
+    Theme["themes/macos-liquid-finder<br/>Design tokens & glass"]
+    Icons["plugins/file-icons<br/>1,261 offline SVGs"]
+    Ftp["plugins/ftp-client<br/>suppaftp · rustls"]
+    Ssh["plugins/ssh-client<br/>russh · russh-sftp"]
+    Os["win32-shell-bridge /<br/>linux-fs-fallback"]
 
     Core --> SDK
     Core --> Theme
     Core --> Icons
-    Core --> Win32
-    Core --> Linux
+    Core --> Ftp
+    Core --> Ssh
+    Core --> Os
 ```
 
 <details>
-<summary><strong>Project Structure</strong></summary>
+<summary>Project structure</summary>
 
 ```text
 win-finder/
@@ -94,12 +82,22 @@ win-finder/
 │   ├── plugin-sdk/                  # manifest.json schema, CSP, and capability guards
 │   └── shared-types/                # Shared TypeScript & Rust types + FsProvider trait
 ├── themes/
-│   └── macos-liquid-finder/         # Default liquid water glass theme
+│   └── macos-liquid-finder/         # Default light/dark liquid glass theme
 ├── plugins/
-│   ├── file-icons/                  # 1,261 real SVG file & folder icons (MIT)
+│   ├── file-icons/                  # 1,261 SVG file & folder icons (MIT)
+│   ├── ftp-client/                  # Dedicated FTP / FTPS client plugin
+│   ├── ssh-client/                  # Dedicated SSH / SFTP client plugin
 │   ├── win32-shell-bridge/          # Windows native sidecar (JSON-RPC 2.0)
-│   └── linux-fs-fallback/           # Linux POSIX adapter for local dev & CI
-└── docs/                            # PRD.md, ARCHITECTURE.md, THEME_SDK.md, PLUGIN_SDK.md
+│   └── linux-fs-fallback/           # POSIX adapter for Linux dev & CI
+├── scripts/
+│   ├── bump-version.mjs             # Single-source SemVer bumper (patch/minor/major)
+│   └── check-no-hardcoded-theme.mjs # Prevents theme colors leaking into core
+└── docs/
+    ├── features/                    # Per-feature visual guides and instructions
+    ├── ARCHITECTURE.md
+    ├── PLUGIN_SDK.md
+    ├── THEME_SDK.md
+    └── PRD.md
 ```
 
 </details>
@@ -109,32 +107,28 @@ win-finder/
 ## Getting Started
 
 ```bash
-# GitHub
 git clone https://github.com/ftpsofts/win-finder.git
-
-# Git FTP Softs
-git clone https://git.ftpsofts.com/ftpsofts/win-finder.git
-
 cd win-finder
 npm install
 ```
 
-### Checks, Tests & Installers
+### Development Checks and Builds
 
 ```bash
 # Rust checks and unit tests
 cargo check --workspace
 cargo test -p winfinder-core --lib
+cargo test -p winfinder-ftp-client -p winfinder-ssh-client
 
-# Theme check and TypeScript check
+# Theme guard, TypeScript check, and frontend unit tests
 npm run lint:no-hardcoded-theme
 npm run typecheck
-
-# Frontend unit tests and production build
 npm test
+
+# Production web build
 npm run build
 
-# Build Windows MSI and NSIS installers
+# Windows installers (MSI and NSIS)
 npx --workspace apps/winfinder-core tauri build --bundles msi --bundles nsis
 
 # End-to-end tests (Playwright)
@@ -143,25 +137,29 @@ npx playwright install chromium && npm run test:e2e
 
 ---
 
-## Themes & Plugins
+## Contributing and Releases
 
-Want to make your own theme or plugin? Check the guides:
+Development follows a branch → Pull Request → CI → Squash merge flow, with `main` protected from direct pushes. Releases are built automatically on GitHub Actions (`windows-latest`) with `.msi`, NSIS `-setup.exe`, and `SHA256SUMS.txt` artifacts when a `vX.Y.Z` tag is pushed or the release workflow is dispatched manually.
 
-| Guide | Documentation | Schema |
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for branch naming, Conventional Commits, version bumping (`npm run version:bump`), and maintainer ruleset setup.
+
+### SDK & Architecture Docs
+
+| Topic | Document | Schema |
 | :--- | :--- | :--- |
-| **Themes** | [`docs/THEME_SDK.md`](./docs/THEME_SDK.md) | `packages/theme-sdk/schema/theme.v1.json` |
-| **Plugins** | [`docs/PLUGIN_SDK.md`](./docs/PLUGIN_SDK.md) | `packages/plugin-sdk/schema/plugin.v1.json` |
-| **Architecture & PRD** | [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) | [`docs/PRD.md`](./docs/PRD.md) |
+| Themes | [docs/THEME_SDK.md](./docs/THEME_SDK.md) | `packages/theme-sdk/schema/theme.v1.json` |
+| Plugins | [docs/PLUGIN_SDK.md](./docs/PLUGIN_SDK.md) | `packages/plugin-sdk/schema/plugin.v1.json` |
+| Architecture | [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | [docs/PRD.md](./docs/PRD.md) |
 
 ---
 
-## License & Credits
+## License and Credits
 
-WinFinder is licensed under the [Apache-2.0 License](./LICENSE), built by **[Fintech Point Software Solutions](https://ftpsofts.com)**.
+WinFinder is licensed under the [Apache-2.0 License](./LICENSE) and built by [Fintech Point Software Solutions](https://ftpsofts.com).
 
-The `file-icons` plugin includes icons from [Material Icon Theme](https://github.com/material-extensions/material-icon-theme) by Philipp Kief, licensed under MIT (see [`plugins/file-icons/LICENSE`](./plugins/file-icons/LICENSE)).
+The `file-icons` plugin bundles icons from [Material Icon Theme](https://github.com/material-extensions/material-icon-theme) by Philipp Kief (MIT, see [plugins/file-icons/LICENSE](./plugins/file-icons/LICENSE)).
 
-- **Website:** [ftpsofts.com](https://ftpsofts.com)
-- **GitHub:** [github.com/ftpsofts/win-finder](https://github.com/ftpsofts/win-finder)
-- **Git FTP Softs:** [git.ftpsofts.com/ftpsofts/win-finder](https://git.ftpsofts.com/ftpsofts/win-finder)
-- **Sponsor:** [github.com/sponsors/ftpsofts](https://github.com/sponsors/ftpsofts)
+- Website: [ftpsofts.com](https://ftpsofts.com)
+- GitHub: [github.com/ftpsofts/win-finder](https://github.com/ftpsofts/win-finder)
+- Mirror (Forgejo): [git.ftpsofts.com/ftpsofts/win-finder](https://git.ftpsofts.com/ftpsofts/win-finder)
+- Sponsor: [github.com/sponsors/ftpsofts](https://github.com/sponsors/ftpsofts)
