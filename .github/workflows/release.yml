@@ -1,0 +1,140 @@
+name: Release Windows (MSI & NSIS)
+
+# Real-world OSS release model:
+#   - Normal PRs merge to `main` and only run CI (no spam releases on docs/refactors).
+#   - Trigger a release either by:
+#       1) Pushing a tag `vX.Y.Z`, OR
+#       2) Running this workflow manually (Actions -> Release -> Run workflow -> patch|minor|major).
+#
+# Prefer automatic releases on every feat/fix merge to `main`? Add:
+#   push:
+#     branches: [main]
+# and pass `--from-commits` into `scripts/bump-version.mjs` (skipping when output `bump == 'none'`).
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'SemVer release type (or auto-detect from Conventional Commits)'
+        required: true
+        default: 'patch'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+          - from-commits
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-windows:
+    name: Build & Publish MSI + NSIS
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Determine version & bump (manual dispatch)
+        id: version
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "${{ inputs.bump }}" = "from-commits" ]; then
+              node scripts/bump-version.mjs --from-commits
+            else
+              node scripts/bump-version.mjs "${{ inputs.bump }}"
+            fi
+          else
+            VER="${GITHUB_REF_NAME#v}"
+            echo "bump=tag" >> "$GITHUB_OUTPUT"
+            echo "version=$VER" >> "$GITHUB_OUTPUT"
+            echo "Releasing tag v$VER"
+          fi
+
+      - name: Sync lockfiles, commit version bump & tag
+        if: github.event_name == 'workflow_dispatch' && steps.version.outputs.bump != 'none'
+        shell: bash
+        run: |
+          VER="${{ steps.version.outputs.version }}"
+          npm install --package-lock-only
+          cargo update -w
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore(release): v${VER} [skip ci]"
+          git tag -a "v${VER}" -m "Release v${VER}"
+          git push origin HEAD:main
+          git push origin "v${VER}"
+
+      - name: Install frontend dependencies
+        if: steps.version.outputs.bump != 'none'
+        run: npm ci
+
+      - name: Build workspace SDK packages
+        if: steps.version.outputs.bump != 'none'
+        run: |
+          npm run build --workspace @winfinder/shared-types
+          npm run build --workspace @winfinder/theme-sdk
+          npm run build --workspace @winfinder/plugin-sdk
+
+      - name: Run quality checks
+        if: steps.version.outputs.bump != 'none'
+        run: |
+          npm run lint:no-hardcoded-theme
+          npm run typecheck
+          npm run test
+          cargo test -p winfinder-ftp-client -p winfinder-ssh-client
+
+      - name: Build Windows Tauri bundles (MSI & NSIS)
+        if: steps.version.outputs.bump != 'none'
+        working-directory: apps/winfinder-core
+        run: npx tauri build
+
+      - name: Generate SHA-256 checksums
+        if: steps.version.outputs.bump != 'none'
+        shell: pwsh
+        run: |
+          $files = @(
+            Get-ChildItem "target/release/bundle/msi/*.msi"
+            Get-ChildItem "target/release/bundle/nsis/*-setup.exe"
+          )
+          $lines = foreach ($f in $files) {
+            $hash = (Get-FileHash -Algorithm SHA256 $f.FullName).Hash.ToLower()
+            "$hash  $($f.Name)"
+          }
+          $lines | Set-Content -Path "target/release/bundle/SHA256SUMS.txt" -Encoding utf8
+          Get-Content "target/release/bundle/SHA256SUMS.txt"
+
+      - name: Publish GitHub Release
+        if: steps.version.outputs.bump != 'none'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: WinFinder v${{ steps.version.outputs.version }}
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          files: |
+            target/release/bundle/msi/*.msi
+            target/release/bundle/nsis/*-setup.exe
+            target/release/bundle/SHA256SUMS.txt
