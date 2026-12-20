@@ -627,13 +627,16 @@ export const useAppStore = create<AppStoreState>((set, get) => {
       const tab = state.tabs.find((t) => t.id === targetTabId);
       if (!tab) return;
       const nextReqId = tab.requestId + 1;
+      const isNewPath = tab.path !== path;
 
-      if (searchTimer !== null) {
-        window.clearTimeout(searchTimer);
-        searchTimer = null;
+      if (isNewPath || targetTabId === state.activeTabId) {
+        if (searchTimer !== null) {
+          window.clearTimeout(searchTimer);
+          searchTimer = null;
+        }
+        searchSeq += 1;
+        void wfClient.cancelRequest(`search:${targetTabId}`);
       }
-      searchSeq += 1;
-      void wfClient.cancelRequest(`search:${targetTabId}`);
 
       set((s) => ({
         loading: targetTabId === s.activeTabId ? true : s.loading,
@@ -657,6 +660,7 @@ export const useAppStore = create<AppStoreState>((set, get) => {
             historyIndex: history.length - 1,
             requestId: nextReqId,
             activeTagFilter: null,
+            searchQuery: isNew || targetTabId === s.activeTabId ? '' : t.searchQuery,
           };
         }),
       }));
@@ -724,9 +728,19 @@ export const useAppStore = create<AppStoreState>((set, get) => {
       if (tab.historyIndex <= 0) return;
       const nextIdx = tab.historyIndex - 1;
       const path = tab.history[nextIdx]!;
+      if (searchTimer !== null) {
+        window.clearTimeout(searchTimer);
+        searchTimer = null;
+      }
+      searchSeq += 1;
+      void wfClient.cancelRequest(`search:${tab.id}`);
       set((s) => ({
+        searchResults: null,
+        searchLoading: false,
         tabs: s.tabs.map((t) =>
-          t.id === tab.id ? { ...t, historyIndex: nextIdx, path, title: basename(path) } : t,
+          t.id === tab.id
+            ? { ...t, historyIndex: nextIdx, path, title: basename(path), searchQuery: '' }
+            : t,
         ),
       }));
       await get().refresh();
@@ -737,9 +751,19 @@ export const useAppStore = create<AppStoreState>((set, get) => {
       if (tab.historyIndex >= tab.history.length - 1) return;
       const nextIdx = tab.historyIndex + 1;
       const path = tab.history[nextIdx]!;
+      if (searchTimer !== null) {
+        window.clearTimeout(searchTimer);
+        searchTimer = null;
+      }
+      searchSeq += 1;
+      void wfClient.cancelRequest(`search:${tab.id}`);
       set((s) => ({
+        searchResults: null,
+        searchLoading: false,
         tabs: s.tabs.map((t) =>
-          t.id === tab.id ? { ...t, historyIndex: nextIdx, path, title: basename(path) } : t,
+          t.id === tab.id
+            ? { ...t, historyIndex: nextIdx, path, title: basename(path), searchQuery: '' }
+            : t,
         ),
       }));
       await get().refresh();
