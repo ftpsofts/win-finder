@@ -1,49 +1,60 @@
 # Contributing to WinFinder
 
-WinFinder follows a standard open-source branch → Pull Request → CI → Release workflow.
+WinFinder uses a branch → Pull Request → CI workflow. Direct pushes to `main` are blocked.
 
-## 1. Branching & Pull Requests
+## 1. Branching and Commits
 
-Direct pushes to `main` are blocked. Always work on a short-lived branch created from `main`:
+Create a short-lived branch from an up-to-date `main`:
 
 ```bash
 git checkout main
 git pull origin main
-git checkout -b feat/short-description   # or fix/, chore/, docs/, refactor/
+git checkout -b feat/short-description   # or fix/, docs/, chore/, refactor/
 ```
 
-Commit using **Conventional Commits**:
-- `feat: add remote bookmark sync` → **minor** bump (`0.1.6` → `0.2.0`)
-- `fix: clear search on folder navigation` → **patch** bump (`0.1.6` → `0.1.7`)
-- `feat!: redesign plugin manifest v2` (or `BREAKING CHANGE:` in body) → **major** bump (`0.1.6` → `1.0.0`)
-- `docs:`, `chore:`, `ci:`, `refactor:`, `test:` → no release bump
+Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages and PR titles:
 
-Open a Pull Request into `main`, wait for CI (`Rust (ubuntu-latest)`, `Rust (windows-latest)`, `Frontend & E2E (ubuntu-latest)`, `Frontend & E2E (windows-latest)`) to pass, then **Squash and merge** and delete the branch.
+| Prefix | Example | When to use |
+| :--- | :--- | :--- |
+| `feat:` | `feat: add remote bookmark sync` | New user-facing feature |
+| `fix:` | `fix: clear search on folder navigation` | Bug fix |
+| `feat!:` / `BREAKING CHANGE:` | `feat!: redesign plugin manifest v2` | Breaking change |
+| `docs:` | `docs: update FTP guide` | Documentation only |
+| `refactor:` / `test:` / `chore:` / `ci:` | `refactor: simplify tree sort` | Internal cleanup, tests, tooling |
 
-## 2. Releases (MSI & NSIS)
+Do not bump package versions or push `v*` tags in contributor PRs — maintainers handle releases after PRs merge.
 
-Merging normal PRs into `main` runs CI checks without creating a release. To cut a versioned release while keeping `main` locked:
+## 2. Checks Before Opening a PR
 
-1. **GitHub Actions UI (recommended):** Go to **Actions → Release Windows (MSI & NSIS) → Run workflow** and choose `patch`, `minor`, `major`, or `from-commits`.
-   - Bumps all workspace/manifest version files via `scripts/bump-version.mjs` and syncs `package-lock.json` and `Cargo.lock`.
-   - Pushes `release/vX.Y.Z` and opens a PR into `main` automatically via `secrets.RELEASE_TOKEN` (or prints a 1-click PR link in the workflow summary if `RELEASE_TOKEN` is unavailable/pending approval).
-   - Once CI passes, merge the release PR into `main`.
-   - The `detect-release` job notices the new `package.json` version, pauses at the `release` environment for approval, builds `.msi` and `-setup.exe` (NSIS) + `SHA256SUMS.txt`, and publishes the GitHub Release (creating tag `vX.Y.Z`).
-2. **Manual tag:** Bump locally with `node scripts/bump-version.mjs patch|minor|major`, sync lockfiles (`npm install --package-lock-only && cargo update -w`), merge via PR, or push tag `vX.Y.Z`.
+Run these locally so CI passes on the first try:
 
-## 3. Repository Settings Checklist (Maintainers)
+```bash
+# Rust
+cargo check --workspace
+cargo test -p winfinder-core --lib
+cargo test -p winfinder-ftp-client -p winfinder-ssh-client
 
-Enable these rules on **GitHub** (`Settings → Rules → Rulesets` or `Branches`) and mirror them on **Forgejo** (`Settings → Branches`):
-- Protect `main`:
-  - Require a pull request before merging (at least 1 approval if collaborating; 0 if solo maintainer).
-  - Dismiss stale approvals when new commits are pushed.
-  - Require status checks to pass before merging:
-    - `Rust (ubuntu-latest)`
-    - `Rust (windows-latest)`
-    - `Frontend & E2E (ubuntu-latest)`
-    - `Frontend & E2E (windows-latest)`
-  - Require branches to be up to date before merging.
-  - Block force pushes and branch deletion.
-  - Allow **Squash merging** as the default and enable **Automatically delete head branches**.
-- Add a **Tag ruleset** matching `v*` to block force updates and deletions (and restrict creation to admins if using `RELEASE_TOKEN`).
-- Add a **`release` Environment** (`Settings → Environments`) with **Required reviewers** set to the owner/maintainers who approve publishing releases.
+# Frontend & theme guard
+npm run lint:no-hardcoded-theme
+npm run typecheck
+npm test
+npm run build
+```
+
+## 3. Opening a Pull Request
+
+1. Push your branch to your fork (or `origin` if you are a collaborator):
+   ```bash
+   git push -u origin feat/short-description
+   ```
+2. Open a Pull Request into `main` and fill in the PR template checklist.
+3. Wait for all 4 required CI checks to pass:
+   - `Rust (ubuntu-latest)`
+   - `Rust (windows-latest)`
+   - `Frontend & E2E (ubuntu-latest)`
+   - `Frontend & E2E (windows-latest)`
+4. Once approved and green, the PR is squash-merged into `main` and the branch is deleted.
+
+## 4. Reporting Bugs and Feature Ideas
+
+Include your Windows version, WinFinder version, steps to reproduce, and any relevant logs (mask passwords, tokens, and hostnames before pasting).
