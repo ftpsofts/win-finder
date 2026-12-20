@@ -2,13 +2,15 @@
 resolver = "2"
 members = [
     "packages/shared-types",
+    "plugins/ftp-client",
+    "plugins/ssh-client",
     "plugins/linux-fs-fallback",
     "plugins/win32-shell-bridge",
     "apps/winfinder-core/src-tauri",
 ]
 
 [workspace.package]
-version = "0.1.5"
+version = "0.1.6"
 edition = "2021"
 license = "Apache-2.0"
 authors = ["Fintech Point Software Solutions"]

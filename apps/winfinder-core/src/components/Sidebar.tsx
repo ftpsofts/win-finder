@@ -8,6 +8,7 @@ import {
   Home,
   Image as ImageIcon,
   Monitor,
+  Server,
   Terminal,
   Trash2,
 } from 'lucide-react';
@@ -47,6 +48,14 @@ export const Sidebar: React.FC = () => {
   const activeTab = useAppStore((s) => s.tabs.find((t) => t.id === s.activeTabId) ?? s.tabs[0]!);
   const navigate = useAppStore((s) => s.navigate);
   const setTagFilter = useAppStore((s) => s.setTagFilter);
+  const setFtpPanel = useAppStore((s) => s.setFtpPanel);
+  const setSshPanel = useAppStore((s) => s.setSshPanel);
+  const ftpEnabled = useAppStore((s) =>
+    s.plugins.some((p) => p.manifest.id === 'ftp-client' && p.enabled),
+  );
+  const sshEnabled = useAppStore((s) =>
+    s.plugins.some((p) => p.manifest.id === 'ssh-client' && p.enabled),
+  );
 
   const itemStyle = (active: boolean): React.CSSProperties => ({
     background: active ? 'var(--wf-bg-selection)' : 'transparent',
@@ -154,6 +163,50 @@ export const Sidebar: React.FC = () => {
               })}
             </div>
           </section>
+
+          {/* Remote Connections (FTP / SSH plugins) */}
+          {(ftpEnabled || sshEnabled) && (
+            <section>
+              <div
+                className="wf-font-display px-2.5 pb-1.5 text-[11.5px] font-semibold tracking-wider uppercase"
+                style={{ color: 'var(--wf-text-muted)' }}
+              >
+                Remote
+              </div>
+              <div className="flex flex-col gap-0.5">
+                {ftpEnabled && (
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.98 }}
+                    data-testid="sidebar-ftp-client"
+                    onClick={() => setFtpPanel({ open: true })}
+                    className="wf-focusable wf-hover-item flex items-center gap-2.5 px-2.5 py-1.5 text-left text-[13px] font-medium w-full border-none cursor-pointer"
+                    style={itemStyle(false)}
+                  >
+                    <span style={{ color: 'var(--wf-icon-secondary)' }}>
+                      <Server size={15} />
+                    </span>
+                    <span className="truncate flex-1">FTP / FTPS</span>
+                  </motion.button>
+                )}
+                {sshEnabled && (
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.98 }}
+                    data-testid="sidebar-ssh-client"
+                    onClick={() => setSshPanel({ open: true })}
+                    className="wf-focusable wf-hover-item flex items-center gap-2.5 px-2.5 py-1.5 text-left text-[13px] font-medium w-full border-none cursor-pointer"
+                    style={itemStyle(false)}
+                  >
+                    <span style={{ color: 'var(--wf-icon-secondary)' }}>
+                      <Terminal size={15} />
+                    </span>
+                    <span className="truncate flex-1">SSH / SFTP</span>
+                  </motion.button>
+                )}
+              </div>
+            </section>
+          )}
 
           {/* Tags */}
           <section>

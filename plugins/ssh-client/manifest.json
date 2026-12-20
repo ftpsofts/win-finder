@@ -1,0 +1,34 @@
+{
+  "id": "ssh-client",
+  "name": "SSH / SFTP Client",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "kind": "ui",
+  "author": "Fintech Point Software Solutions",
+  "description": "Bulletproof SSH and SFTP client plugin: Host Manager, ~/.ssh/config import, Ed25519 key generator & discovery, OpenSSH known_hosts SHA-256 verification (TOFU + mismatch hard-block), dual-pane SFTP browser, atomic uploads with resume and SHA-256 verify, chmod, directory compare/sync, built-in remote command terminal, and local TCP port forwarding (-L).",
+  "license": "Apache-2.0",
+  "entry": "dist/index.js",
+  "capabilities": [
+    "fs:read",
+    "fs:write",
+    "context-menu",
+    "ui:notify",
+    "ui:panel"
+  ],
+  "contributes": {
+    "contextMenuItems": [
+      {
+        "id": "ssh.upload-selected",
+        "label": "Upload via SSH / SFTP…",
+        "allowDirectories": true,
+        "allowMultiple": true
+      },
+      {
+        "id": "ssh.open-terminal",
+        "label": "Open SSH Terminal",
+        "allowDirectories": true,
+        "allowMultiple": false
+      }
+    ]
+  }
+}

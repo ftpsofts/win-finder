@@ -23,6 +23,8 @@ import {
   createBuiltinPluginRecords,
   type LoadedPluginRecord,
 } from '../plugins/pluginHost';
+import { registerFtpPluginHandlers } from '@plugins/ftp-client/src/index';
+import { registerSshPluginHandlers } from '@plugins/ssh-client/src/index';
 import { basename, ICON_SIZE_MAX, ICON_SIZE_MIN, isFolderKind, joinPath, parentPath } from '../utils/format';
 
 export interface TabState {
@@ -109,6 +111,8 @@ interface AppStoreState {
   pdfPasswordEntry: FileEntry | null;
   aboutOpen: boolean;
   settingsOpen: boolean;
+  ftpPanel: { open: boolean; localPaths?: string[] };
+  sshPanel: { open: boolean; initialTab?: 'hosts' | 'browser' | 'terminal' | 'tunnels' | 'keys'; localPaths?: string[] };
   pathBarEditing: boolean;
   searchFocusNonce: number;
 
@@ -183,6 +187,8 @@ interface AppStoreState {
   setPdfPasswordEntry: (entry: FileEntry | null) => void;
   setAboutOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
+  setFtpPanel: (panel: { open: boolean; localPaths?: string[] }) => void;
+  setSshPanel: (panel: { open: boolean; initialTab?: 'hosts' | 'browser' | 'terminal' | 'tunnels' | 'keys'; localPaths?: string[] }) => void;
   setPathBarEditing: (editing: boolean) => void;
   requestSearchFocus: () => void;
 }
@@ -465,6 +471,8 @@ export const useAppStore = create<AppStoreState>((set, get) => {
     pdfPasswordEntry: null,
     aboutOpen: false,
     settingsOpen: false,
+    ftpPanel: { open: false },
+    sshPanel: { open: false },
     pathBarEditing: false,
     searchFocusNonce: 0,
 
@@ -498,6 +506,14 @@ export const useAppStore = create<AppStoreState>((set, get) => {
         },
         new Set(mergedSettings.disabledPluginIds),
       );
+
+      registerFtpPluginHandlers({
+        onOpenPanel: (localPaths) => set({ ftpPanel: { open: true, localPaths } }),
+      });
+      registerSshPluginHandlers({
+        onOpenPanel: (opts) =>
+          set({ sshPanel: { open: true, initialTab: opts?.tab, localPaths: opts?.localPaths } }),
+      });
 
       const startPath = launchTarget?.dir || sys.homePath || 'C:\\Users\\Demo';
       const firstTab = createTabObject(startPath, mergedSettings);
@@ -1321,6 +1337,14 @@ export const useAppStore = create<AppStoreState>((set, get) => {
 
     setSettingsOpen(open) {
       set({ settingsOpen: open });
+    },
+
+    setFtpPanel(panel) {
+      set({ ftpPanel: panel });
+    },
+
+    setSshPanel(panel) {
+      set({ sshPanel: panel });
     },
 
     setPathBarEditing(editing) {

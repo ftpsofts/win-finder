@@ -10,6 +10,8 @@ import {
 } from '@winfinder/plugin-sdk';
 import type { ColorTag, FileEntry } from '@winfinder/shared-types';
 import { fileIconsManifest, fileIconsPlugin } from '@plugins/file-icons/src/index';
+import { ftpClientManifest, ftpClientPlugin } from '@plugins/ftp-client/src/index';
+import { sshClientManifest, sshClientPlugin } from '@plugins/ssh-client/src/index';
 
 export interface LoadedPluginRecord {
   manifest: PluginManifest;
@@ -43,6 +45,8 @@ export function createBuiltinPluginRecords(
   const records: LoadedPluginRecord[] = [];
   const rawList: Array<{ manifest: unknown; instance: WinFinderPlugin }> = [
     { manifest: fileIconsManifest, instance: fileIconsPlugin },
+    { manifest: ftpClientManifest, instance: ftpClientPlugin },
+    { manifest: sshClientManifest, instance: sshClientPlugin },
   ];
 
   for (const item of rawList) {

@@ -3,6 +3,7 @@ pub mod engine;
 pub mod launch;
 pub mod pdf_tools;
 pub mod plugin_protocol;
+pub mod remote_commands;
 pub mod shell_menu;
 pub mod sidecar;
 
@@ -37,6 +38,8 @@ pub struct AppState {
     pub persistence: Arc<PersistenceStore>,
     pub plugin_registry: Mutex<HashMap<String, PathBuf>>,
     pub sidecar: Arc<SidecarSupervisor>,
+    pub ftp: Arc<winfinder_ftp_client::FtpSessionManager>,
+    pub ssh: Arc<winfinder_ssh_client::SshSessionManager>,
     pub initial_launch_target: Mutex<Option<LaunchTarget>>,
     pub ctx_menu_payload: Mutex<Option<serde_json::Value>>,
 }
@@ -1007,6 +1010,14 @@ pub fn run() {
         .unwrap_or_else(std::env::temp_dir)
         .join("WinFinder");
     install_panic_logger(&data_root);
+    let ftp_manager = Arc::new(winfinder_ftp_client::FtpSessionManager::open(
+        data_root.join("connections"),
+    ));
+    let ssh_manager = Arc::new(winfinder_ssh_client::SshSessionManager::open(
+        data_root.join("connections"),
+    ));
+    let ftp_for_setup = ftp_manager.clone();
+    let ssh_for_setup = ssh_manager.clone();
     let persistence = Arc::new(PersistenceStore::open(data_root));
     let sidecar = Arc::new(SidecarSupervisor::new(
         "win32-shell-bridge",
@@ -1025,6 +1036,8 @@ pub fn run() {
             persistence,
             plugin_registry: Mutex::new(HashMap::new()),
             sidecar,
+            ftp: ftp_manager,
+            ssh: ssh_manager,
             initial_launch_target: Mutex::new(initial_launch_target),
             ctx_menu_payload: Mutex::new(None),
         })
@@ -1095,6 +1108,34 @@ pub fn run() {
                 });
             }
             let handle = app.handle().clone();
+            let ftp_handle = handle.clone();
+            let ssh_handle = handle.clone();
+            tauri::async_runtime::spawn(async move {
+                let h_log = ftp_handle.clone();
+                let h_prog = ftp_handle.clone();
+                ftp_for_setup
+                    .set_sinks(
+                        Arc::new(move |ev| {
+                            let _ = h_log.emit("ftp://log", ev);
+                        }),
+                        Arc::new(move |ev| {
+                            let _ = h_prog.emit("ftp://progress", ev);
+                        }),
+                    )
+                    .await;
+                let s_log = ssh_handle.clone();
+                let s_prog = ssh_handle.clone();
+                ssh_for_setup
+                    .set_sinks(
+                        Arc::new(move |ev| {
+                            let _ = s_log.emit("ssh://log", ev);
+                        }),
+                        Arc::new(move |ev| {
+                            let _ = s_prog.emit("ssh://progress", ev);
+                        }),
+                    )
+                    .await;
+            });
             let rt_handle = tauri::async_runtime::handle();
             let _ = watcher_for_setup.start_on(rt_handle.inner(), move |ev| {
                 let _ = handle.emit("fs://changed", ev);
@@ -1160,6 +1201,47 @@ pub fn run() {
             wf_start_window_drag,
             wf_apply_vibrancy,
             wf_start_os_drag,
+            remote_commands::wf_ftp_list_profiles,
+            remote_commands::wf_ftp_save_profile,
+            remote_commands::wf_ftp_delete_profile,
+            remote_commands::wf_ftp_connect,
+            remote_commands::wf_ftp_disconnect,
+            remote_commands::wf_ftp_list_dir,
+            remote_commands::wf_ftp_mkdir,
+            remote_commands::wf_ftp_rename,
+            remote_commands::wf_ftp_delete,
+            remote_commands::wf_ftp_chmod,
+            remote_commands::wf_ftp_raw_command,
+            remote_commands::wf_ftp_read_text,
+            remote_commands::wf_ftp_write_text,
+            remote_commands::wf_ftp_upload,
+            remote_commands::wf_ftp_download,
+            remote_commands::wf_ftp_cancel_transfer,
+            remote_commands::wf_ftp_compare_dirs,
+            remote_commands::wf_ssh_list_profiles,
+            remote_commands::wf_ssh_save_profile,
+            remote_commands::wf_ssh_delete_profile,
+            remote_commands::wf_ssh_import_config,
+            remote_commands::wf_ssh_discover_keys,
+            remote_commands::wf_ssh_generate_key,
+            remote_commands::wf_ssh_trust_host_key,
+            remote_commands::wf_ssh_connect,
+            remote_commands::wf_ssh_disconnect,
+            remote_commands::wf_ssh_list_dir,
+            remote_commands::wf_ssh_mkdir,
+            remote_commands::wf_ssh_rename,
+            remote_commands::wf_ssh_delete,
+            remote_commands::wf_ssh_chmod,
+            remote_commands::wf_ssh_read_text,
+            remote_commands::wf_ssh_write_text,
+            remote_commands::wf_ssh_upload,
+            remote_commands::wf_ssh_download,
+            remote_commands::wf_ssh_cancel_transfer,
+            remote_commands::wf_ssh_exec,
+            remote_commands::wf_ssh_start_tunnel,
+            remote_commands::wf_ssh_stop_tunnel,
+            remote_commands::wf_ssh_list_tunnels,
+            remote_commands::wf_ssh_compare_dirs,
         ])
         .run(tauri::generate_context!())
         .expect("error while running WinFinder");

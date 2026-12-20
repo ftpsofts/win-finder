@@ -27,6 +27,8 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 walkdir.workspace = true
 winfinder-shared-types.workspace = true
+winfinder-ftp-client = { path = "../../../plugins/ftp-client" }
+winfinder-ssh-client = { path = "../../../plugins/ssh-client" }
 zip.workspace = true
 
 [target.'cfg(windows)'.dependencies]

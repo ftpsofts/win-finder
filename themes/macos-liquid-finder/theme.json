@@ -1,7 +1,7 @@
 {
   "id": "macos-liquid-finder",
   "name": "macOS Tahoe Liquid Glass",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "apiVersion": "1.0",
   "author": "Fintech Point Software Solutions",
   "description": "Pixel-accurate macOS Tahoe Liquid Glass Finder aesthetic with high-contrast Light/Dark mode, Inter + Plus Jakarta Sans + JetBrains Mono typography, floating translucent sidebar, and left-aligned traffic-light window controls.",

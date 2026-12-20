@@ -1,0 +1,28 @@
+{
+  "id": "ftp-client",
+  "name": "FTP / FTPS Client",
+  "version": "1.0.0",
+  "apiVersion": "1.0",
+  "kind": "ui",
+  "author": "Fintech Point Software Solutions",
+  "description": "Bulletproof FTP and FTPS client plugin: Site Manager, Explicit/Implicit TLS with system/Mozilla roots and certificate pinning, dual-pane browser, MLSD/LIST parser, recursive transfers, resume, atomic uploads, chmod, directory compare/sync, raw command console, live queue, and sanitized transcript.",
+  "license": "Apache-2.0",
+  "entry": "dist/index.js",
+  "capabilities": [
+    "fs:read",
+    "fs:write",
+    "context-menu",
+    "ui:notify",
+    "ui:panel"
+  ],
+  "contributes": {
+    "contextMenuItems": [
+      {
+        "id": "ftp.upload-selected",
+        "label": "Upload via FTP / FTPS…",
+        "allowDirectories": true,
+        "allowMultiple": true
+      }
+    ]
+  }
+}

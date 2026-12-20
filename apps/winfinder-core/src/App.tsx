@@ -23,6 +23,8 @@ import { PdfPasswordModal } from './components/PdfPasswordModal';
 import { GetInfoModal } from './components/GetInfoModal';
 import { AboutModal } from './components/AboutModal';
 import { SettingsModal } from './components/SettingsModal';
+import { FtpPanelModal } from './components/FtpPanelModal';
+import { SshPanelModal } from './components/SshPanelModal';
 import { ErrorToastStack } from './components/ErrorToast';
 import { MacButton } from './components/MacControls';
 
@@ -117,6 +119,14 @@ export const App: React.FC = () => {
         }
         if (state.settingsOpen) {
           state.setSettingsOpen(false);
+          return;
+        }
+        if (state.ftpPanel.open) {
+          state.setFtpPanel({ open: false });
+          return;
+        }
+        if (state.sshPanel.open) {
+          state.setSshPanel({ open: false });
           return;
         }
         if (state.aboutOpen) {
@@ -412,6 +422,8 @@ export const App: React.FC = () => {
       <GetInfoModal />
       <AboutModal />
       <SettingsModal />
+      <FtpPanelModal />
+      <SshPanelModal />
       <ErrorToastStack />
     </div>
   );
