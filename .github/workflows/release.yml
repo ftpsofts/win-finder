@@ -1,18 +1,18 @@
 name: Release Windows (MSI & NSIS)
 
-# Real-world OSS release model:
-#   - Normal PRs merge to `main` and only run CI (no spam releases on docs/refactors).
-#   - Trigger a release either by:
-#       1) Pushing a tag `vX.Y.Z`, OR
-#       2) Running this workflow manually (Actions -> Release -> Run workflow -> patch|minor|major).
-#
-# Prefer automatic releases on every feat/fix merge to `main`? Add:
-#   push:
-#     branches: [main]
-# and pass `--from-commits` into `scripts/bump-version.mjs` (skipping when output `bump == 'none'`).
+# Locked-main OSS release flow (zero direct pushes to `main`):
+#   1) Run this workflow manually (Actions -> Release -> Run workflow -> patch|minor|major|from-commits).
+#      It bumps versions, syncs lockfiles, pushes `release/vX.Y.Z`, and opens a PR into `main`
+#      using `secrets.RELEASE_TOKEN` (if approved) or prints a 1-click PR link in the summary.
+#   2) Once CI passes on the release PR, merge it into `main`.
+#   3) Merging a version-bump commit to `main` (or pushing a `vX.Y.Z` tag) pauses at the
+#      `release` environment for approval, then builds MSI + NSIS + SHA256SUMS.txt and
+#      publishes the GitHub Release (creating the `vX.Y.Z` tag).
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
@@ -29,16 +29,19 @@ on:
           - from-commits
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  release-windows:
-    name: Build & Publish MSI + NSIS
-    runs-on: windows-latest
+  prepare-release-pr:
+    name: Prepare Release PR
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -54,51 +57,148 @@ jobs:
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Determine version & bump (manual dispatch)
+      - name: Bump version
         id: version
         shell: bash
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            if [ "${{ inputs.bump }}" = "from-commits" ]; then
-              node scripts/bump-version.mjs --from-commits
-            else
-              node scripts/bump-version.mjs "${{ inputs.bump }}"
-            fi
+          if [ "${{ inputs.bump }}" = "from-commits" ]; then
+            node scripts/bump-version.mjs --from-commits
           else
-            VER="${GITHUB_REF_NAME#v}"
-            echo "bump=tag" >> "$GITHUB_OUTPUT"
-            echo "version=$VER" >> "$GITHUB_OUTPUT"
-            echo "Releasing tag v$VER"
+            node scripts/bump-version.mjs "${{ inputs.bump }}"
           fi
 
-      - name: Sync lockfiles, commit version bump & tag
-        if: github.event_name == 'workflow_dispatch' && steps.version.outputs.bump != 'none'
+      - name: Push release branch and open PR
+        if: steps.version.outputs.bump != 'none'
         shell: bash
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          REPO: ${{ github.repository }}
         run: |
           VER="${{ steps.version.outputs.version }}"
+          BRANCH="release/v${VER}"
           npm install --package-lock-only
           cargo update -w
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
           git add -A
-          git commit -m "chore(release): v${VER} [skip ci]"
-          git tag -a "v${VER}" -m "Release v${VER}"
-          git push origin HEAD:main
-          git push origin "v${VER}"
+          git commit -m "chore(release): v${VER}"
+          git push --force origin "HEAD:refs/heads/${BRANCH}"
+
+          PR_URL="https://github.com/${REPO}/compare/main...${BRANCH}?expand=1&title=chore(release)%3A%20v${VER}"
+
+          if [ -n "$RELEASE_TOKEN" ] && GH_TOKEN="$RELEASE_TOKEN" gh api user >/dev/null 2>&1; then
+            EXISTING=$(GH_TOKEN="$RELEASE_TOKEN" gh pr list --repo "$REPO" --head "$BRANCH" --state open --json url --jq '.[0].url // empty')
+            if [ -n "$EXISTING" ]; then
+              echo "Release PR already open: $EXISTING"
+              echo "Release PR updated: $EXISTING" >> "$GITHUB_STEP_SUMMARY"
+            else
+              CREATED=$(GH_TOKEN="$RELEASE_TOKEN" gh pr create \
+                --repo "$REPO" \
+                --base main \
+                --head "$BRANCH" \
+                --title "chore(release): v${VER}" \
+                --body "Automated version bump to **v${VER}**. Merging this PR after CI passes will trigger the Windows MSI/NSIS release build (gated by the \`release\` environment).")
+              echo "Created Release PR: $CREATED"
+              echo "Release PR created: $CREATED" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          else
+            {
+              echo "### Release branch \`${BRANCH}\` is ready"
+              echo ""
+              echo "\`RELEASE_TOKEN\` is not set or still pending org approval, so the PR was not opened automatically."
+              echo ""
+              echo "[Click here to open the release PR](${PR_URL})"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "Open the release PR manually: $PR_URL"
+          fi
+
+  detect-release:
+    name: Detect Release
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      should_release: ${{ steps.check.outputs.should_release }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Check if commit should publish a release
+        id: check
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF_NAME#v}"
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+            echo "version=$VER" >> "$GITHUB_OUTPUT"
+            echo "Tag push detected: v$VER"
+            exit 0
+          fi
+
+          CUR_VER=$(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).version")
+          PREV_VER=$(git show HEAD~1:package.json 2>/dev/null | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{console.log(JSON.parse(d).version||'')}catch{console.log('')}})")
+
+          echo "Current version: ${CUR_VER}, previous version: ${PREV_VER}"
+
+          if [ -z "$PREV_VER" ] || [ "$CUR_VER" = "$PREV_VER" ]; then
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            echo "Version unchanged; skipping release."
+            exit 0
+          fi
+
+          if ! [[ "$CUR_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            echo "Version '$CUR_VER' is not valid SemVer; skipping."
+            exit 0
+          fi
+
+          if git rev-parse "refs/tags/v${CUR_VER}" >/dev/null 2>&1; then
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            echo "Tag v${CUR_VER} already exists; skipping."
+            exit 0
+          fi
+
+          echo "should_release=true" >> "$GITHUB_OUTPUT"
+          echo "version=$CUR_VER" >> "$GITHUB_OUTPUT"
+          echo "New release version detected: v$CUR_VER"
+
+  release-windows:
+    name: Build & Publish MSI + NSIS
+    needs: detect-release
+    if: needs.detect-release.outputs.should_release == 'true'
+    runs-on: windows-latest
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
 
       - name: Install frontend dependencies
-        if: steps.version.outputs.bump != 'none'
         run: npm ci
 
       - name: Build workspace SDK packages
-        if: steps.version.outputs.bump != 'none'
         run: |
           npm run build --workspace @winfinder/shared-types
           npm run build --workspace @winfinder/theme-sdk
           npm run build --workspace @winfinder/plugin-sdk
 
       - name: Run quality checks
-        if: steps.version.outputs.bump != 'none'
         run: |
           npm run lint:no-hardcoded-theme
           npm run typecheck
@@ -106,12 +206,10 @@ jobs:
           cargo test -p winfinder-ftp-client -p winfinder-ssh-client
 
       - name: Build Windows Tauri bundles (MSI & NSIS)
-        if: steps.version.outputs.bump != 'none'
         working-directory: apps/winfinder-core
         run: npx tauri build
 
       - name: Generate SHA-256 checksums
-        if: steps.version.outputs.bump != 'none'
         shell: pwsh
         run: |
           $files = @(
@@ -125,12 +223,27 @@ jobs:
           $lines | Set-Content -Path "target/release/bundle/SHA256SUMS.txt" -Encoding utf8
           Get-Content "target/release/bundle/SHA256SUMS.txt"
 
+      - name: Select release token
+        id: auth
+        shell: bash
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          if [ -n "$RELEASE_TOKEN" ] && GH_TOKEN="$RELEASE_TOKEN" gh api user >/dev/null 2>&1; then
+            echo "use_pat=true" >> "$GITHUB_OUTPUT"
+            echo "Using RELEASE_TOKEN for publishing release."
+          else
+            echo "use_pat=false" >> "$GITHUB_OUTPUT"
+            echo "RELEASE_TOKEN unavailable or pending approval; falling back to github.token."
+          fi
+
       - name: Publish GitHub Release
-        if: steps.version.outputs.bump != 'none'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.version.outputs.version }}
-          name: WinFinder v${{ steps.version.outputs.version }}
+          token: ${{ steps.auth.outputs.use_pat == 'true' && secrets.RELEASE_TOKEN || github.token }}
+          tag_name: v${{ needs.detect-release.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: WinFinder v${{ needs.detect-release.outputs.version }}
           generate_release_notes: true
           draft: false
           prerelease: false
